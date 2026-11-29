@@ -1,20 +1,27 @@
 [English](README.md) | [Italiano](README_IT.md)
 
-Vibe Coding! Codex developed this code under the supervision of TheyKilledKenny.
-
 # TgFM - Telegram File Manager
 
 ![TgFM - Telegram File Manager: select, save, and share your files](docs/assets/tgfm-cover.svg)
 
-**Your Telegram files, organized your way.**
+**You have files on Telegram. Where do you want to use them?**
 
-TgFM is a native Android app for browsing attachments in your Telegram channels and groups, selecting them using configurable rules, saving them to a folder of your choice, sharing them, or sending them to an FTP/FTPS server.
+With TgFM on your Android phone, you can browse a channel’s attachments, pick the files you want and save, share or send them over FTP. Create a private Telegram channel for each collection and use your account’s free storage as a personal archive. You can also start with a channel or group you already follow.
 
-The app uses your personal Telegram account through **TDLib** and runs independently on your phone, without a computer or application server. TgFM follows your Android language preferences, supports English and Italian, and falls back to English. To override the system choice, open **Settings → App language** and select **English** or **Italiano**. Choose **System default** to follow Android again.
-
-**[Download TgFM 1.5.9 for Android (test APK)](https://raw.githubusercontent.com/TheyKilledKenny/TgFM/refs/heads/develop-apk/TgFM-1.5.9-debug.apk)** · [SHA-256](https://raw.githubusercontent.com/TheyKilledKenny/TgFM/refs/heads/develop-apk/TgFM-1.5.9-debug.apk.sha256) · [Installation](#installation-and-first-sign-in)
+**[Get TgFM from GitHub Releases](https://github.com/TheyKilledKenny/TgFM/releases)** · [Installation](#installation-and-first-sign-in)
 
 Android 8.0 or later · ARM64
+
+## What you can do with TgFM
+
+**Send your games to your console.** Upload your backup ROMs to a private channel. To browse by cover, post each game’s cover image in the message immediately before its file and turn on **Photo covers** for that channel in TgFM. When you want to play, pick a title and tap **Save to FTP** to send it to your console. Enter the console’s FTP server details in TgFM and keep the server running during the transfer.
+
+- **Books and study.** Set up a PDF filter in a busy course group and pick the handouts you want to read on your tablet.
+- **Music.** Keep sheet music, backing tracks and recordings in your band’s channel. Before rehearsal, select the scores for the set list and share them together.
+- **Work.** Keep a channel for each project. At the end of the week, choose **Last 7 days** and send the reports to the office FTP server.
+- **3D printing.** Post a photo of each part immediately before its STL file. With photo covers turned on, you can pick a model by sight even if the filename tells you little.
+
+**To get started**, add a channel to your favorites, open **Selection**, choose a period and tap **Read**. If you visit often, turn on **Cache attachment list** in the channel’s profile. Next time, the list will show previously seen files right away, even offline. Tap **Read** to check for new posts.
 
 ## Contents
 
@@ -69,7 +76,7 @@ The project includes only the ARM64 native library. For an x86/x86_64 emulator o
 
 ## Installation and first sign-in
 
-1. Download the 1.5.9 test APK using the link at the top of this page in your phone’s browser. Open the `.apk` file from your downloads and choose **Install**. If Android asks, allow **Install unknown apps** for the browser or file manager you used. A computer, ADB, and USB debugging are not needed. To update an installed copy with the same signature, open the new APK without uninstalling the app or deleting its data.
+1. In your phone’s browser, open the TgFM Releases page and download the APK for your chosen version from **Assets**. Open the `.apk` file from your downloads and choose **Install**. If Android asks, allow **Install unknown apps** for the browser or file manager you used. A computer, ADB, and USB debugging are not needed. To update an installed copy with the same signature, open the new APK without uninstalling the app or deleting its data.
 2. Open **Settings**, grant file access, and choose the folder under **Files and folder**. Under **Telegram**, enter your **API ID** and **API hash**, obtained from [my.telegram.org](https://my.telegram.org) under *API development tools*. These are Telegram app credentials, not a Bot API token. You do not need to rebuild the APK.
 3. Tap **Set up access**, then enter your number with its international prefix, the received code, and your two-step verification password if required. The app also handles email steps requested by TDLib. Set up access starts a new session, deleting the previous Telegram database; you do not need to tap it on every launch after a successful login.
 4. Under **Settings → Favorite channels**, tap **Refresh channels and groups**, search by name, and check the ones to add to favorites. For an invite-only channel, first join it using the official Telegram app.
@@ -77,6 +84,8 @@ The project includes only the ARM64 native library. For an x86/x86_64 emulator o
 On Android 11 or later, access to the external folder requires **All files access**, available under special access in Android settings. On Android 8–10, storage permission is requested.
 
 New account registration and any purchase steps required by Telegram must be completed in the official app. The session is reused on subsequent launches as long as it remains valid.
+
+TgFM uses your personal Telegram account through **TDLib** and runs on your phone without a computer or application server. It follows your Android language preference and falls back to English if your system language is unsupported. In **Settings → App language**, you can choose **English**, **Italiano** or **System default**.
 
 ## Usage
 
@@ -372,6 +381,8 @@ With all variables configured, `app/build/outputs/apk/release/app-release.apk` i
 Official APKs are attached to [GitHub Releases](https://github.com/TheyKilledKenny/TgFM/releases). The `develop-apk` branch contains development APKs. To update an already installed app while keeping its data, the same application ID, a compatible signature, and an appropriate version code are required.
 
 ## Architecture
+
+Vibe Coding! Codex developed this code under the supervision of TheyKilledKenny.
 
 ```text
 app/src/main/

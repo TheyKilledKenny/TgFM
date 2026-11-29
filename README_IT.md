@@ -1,20 +1,27 @@
 [English](README.md) | [Italiano](README_IT.md)
 
-Vibe Coding! Questo codice è stato sviluppato da Codex, con la supervisione di TheyKilledKenny.
-
 # TgFM - Telegram File Manager
 
 ![TgFM - Telegram File Manager: seleziona, salva e condividi i tuoi file](docs/assets/tgfm-cover.svg)
 
-**I tuoi file Telegram, organizzati a modo tuo.**
+**Hai dei file su Telegram. Dove vuoi usarli?**
 
-TgFM è un'app Android nativa per consultare gli allegati dei propri canali e gruppi Telegram, selezionarli attraverso regole configurabili, salvarli nella cartella scelta, condividerli o inviarli a un server FTP/FTPS.
+Con TgFM puoi sfogliare gli allegati di un canale dal tuo telefono Android, scegliere quelli che ti interessano e salvarli, condividerli o inviarli via FTP. Puoi creare su Telegram un canale privato per ogni argomento e usare lo spazio gratuito del tuo account come archivio personale. Puoi anche partire da un canale o da un gruppo che segui già.
 
-L'app utilizza l'account Telegram personale tramite **TDLib** e funziona autonomamente sul telefono, senza un computer o un server applicativo. TgFM segue le lingue preferite di Android. Supporta italiano e inglese e usa l’inglese se nessuna lingua preferita è supportata. In **Configura → Lingua dell’app** puoi scegliere **Italiano**, **English** oppure tornare a **Lingua di sistema**.
-
-**[Scarica TgFM 1.5.9 per Android (APK di test)](https://raw.githubusercontent.com/TheyKilledKenny/TgFM/refs/heads/develop-apk/TgFM-1.5.9-debug.apk)** · [SHA-256](https://raw.githubusercontent.com/TheyKilledKenny/TgFM/refs/heads/develop-apk/TgFM-1.5.9-debug.apk.sha256) · [Installazione](#installazione-e-primo-accesso)
+**[Scarica TgFM da GitHub Releases](https://github.com/TheyKilledKenny/TgFM/releases)** · [Installazione](#installazione-e-primo-accesso)
 
 Android 8.0 o successivo · ARM64
+
+## Cosa puoi farci
+
+**Porta i tuoi giochi sulla console.** Carica le tue ROM di backup in un canale privato. Per riconoscere ogni gioco dalla copertina, pubblica la foto nel messaggio subito prima del file e attiva **Foto di copertina** per quel canale in TgFM. Quando vuoi giocare, scegli il titolo e tocca **Salva su FTP** per inviarlo alla console. Ti basta configurare in TgFM il server FTP della console e tenerlo attivo durante il trasferimento.
+
+- **Libri e studio.** In un gruppo universitario pieno di allegati, imposta un filtro per i PDF e scegli le dispense da portare sul tablet.
+- **Musica.** Raccogli spartiti, basi e registrazioni nel canale della band. Prima delle prove, seleziona gli spartiti in scaletta e condividili in un solo passaggio.
+- **Lavoro.** Tieni un canale per ogni commessa. A fine settimana scegli **Ultimi 7 giorni** e manda i rapporti al server FTP dell’ufficio.
+- **Stampa 3D.** Pubblica una foto del pezzo subito prima del file STL. Con le copertine attive puoi scegliere il modello dalla foto, anche quando il nome del file dice poco.
+
+**Per iniziare**, aggiungi un canale ai preferiti, apri **Selezione**, scegli il periodo e tocca **Leggi**. Se lo consulti spesso, attiva **Memorizza elenco allegati** nel suo profilo. La prossima volta vedrai subito i file già elencati, anche offline. Premi **Leggi** per cercare le novità.
 
 ## Indice
 
@@ -69,7 +76,7 @@ Il progetto include soltanto la libreria nativa ARM64. Per un emulatore x86/x86_
 
 ## Installazione e primo accesso
 
-1. Dal browser del telefono scaricare l’APK 1.5.9 tramite il link in cima alla pagina. Aprire il file `.apk` dai download e scegliere **Installa**. Se Android lo richiede, consentire **Installa app sconosciute** al browser o al gestore file utilizzato. Non servono un computer, ADB o il debug USB. Per aggiornare una copia installata con la stessa firma, aprire il nuovo APK senza disinstallare l’app o cancellarne i dati.
+1. Dal browser del telefono, aprire la pagina Releases di TgFM e scaricare il file APK della versione desiderata dalla sezione **Assets**. Aprire il file `.apk` dai download e scegliere **Installa**. Se Android lo richiede, consentire **Installa app sconosciute** al browser o al gestore file utilizzato. Non servono un computer, ADB o il debug USB. Per aggiornare una copia installata con la stessa firma, aprire il nuovo APK senza disinstallare l’app o cancellarne i dati.
 2. Aprire **Configura**, concedere l’accesso ai file e scegliere la cartella in **File e cartella** (default `Download/TgFM`). In **Telegram**, inserire il proprio **API ID** e **API hash**, ottenuti da [my.telegram.org](https://my.telegram.org) nella sezione *API development tools*. Sono le credenziali di un'app Telegram, non un token Bot API. Non serve ricompilare l'APK.
 3. Premere **Configura accesso**, poi inserire il numero con prefisso internazionale, il codice ricevuto e l'eventuale password di verifica in due passaggi. L'app gestisce anche i passaggi e-mail richiesti da TDLib. Configura accesso avvia una nuova sessione, eliminando il precedente database Telegram; non è necessario premerlo a ogni avvio dopo un login riuscito.
 4. In **Configura → Canali preferiti**, premere **Aggiorna elenco canali e gruppi**, cercare per nome e spuntare quelli da aggiungere ai preferiti. Per un canale su invito, unirsi prima tramite l'app Telegram ufficiale.
@@ -77,6 +84,8 @@ Il progetto include soltanto la libreria nativa ARM64. Per un emulatore x86/x86_
 Su Android 11 o successivo, l’accesso alla cartella esterna richiede **Accesso a tutti i file**, disponibile negli accessi speciali delle impostazioni Android. Su Android 8–10 viene richiesto il permesso di archiviazione.
 
 La registrazione di un nuovo account e gli eventuali passaggi di acquisto richiesti da Telegram devono essere completati nell'app ufficiale. La sessione viene riutilizzata agli avvii successivi finché resta valida.
+
+TgFM usa il tuo account personale tramite **TDLib** e funziona sul telefono senza un computer o un server applicativo. Segue la lingua di Android e usa l’inglese se la lingua di sistema non è supportata. In **Configura → Lingua dell’app** puoi scegliere **Italiano**, **English** o **Lingua di sistema**.
 
 ## Utilizzo
 
@@ -372,6 +381,8 @@ Con tutte le variabili configurate viene prodotto `app/build/outputs/apk/release
 Gli APK ufficiali sono allegati alle [GitHub Releases](https://github.com/TheyKilledKenny/TgFM/releases). Il ramo `develop-apk` contiene gli APK di sviluppo. Per aggiornare un'app già installata mantenendone i dati servono lo stesso application ID, una firma compatibile e un codice versione adeguato.
 
 ## Architettura
+
+Vibe Coding! Questo codice è stato sviluppato da Codex, con la supervisione di TheyKilledKenny.
 
 ```text
 app/src/main/
