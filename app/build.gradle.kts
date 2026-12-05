@@ -1,7 +1,20 @@
+import java.util.Properties
+
 plugins {
  id("com.android.application")
  id("org.jetbrains.kotlin.android")
  id("org.jetbrains.kotlin.plugin.compose")
+}
+val localSettings = Properties().apply {
+ val file = rootProject.file("local.properties")
+ if (file.isFile) file.inputStream().use { load(it) }
+}
+fun telegramSetting(name: String) = providers.environmentVariable(name).orNull?.trim()
+ ?: localSettings.getProperty(name)?.trim()
+val telegramApiId = telegramSetting("TGFM_API_ID")?.toIntOrNull()
+val telegramApiHash = telegramSetting("TGFM_API_HASH")
+require(telegramApiId != null && telegramApiId > 0 && telegramApiHash != null && telegramApiHash.matches(Regex("[a-fA-F0-9]{32}"))) {
+ "Set TGFM_API_ID and TGFM_API_HASH for the TgFM application in local.properties or the build environment."
 }
 android {
  namespace = "it.tgfm"
@@ -9,7 +22,9 @@ android {
  ndkVersion = "27.2.12479018"
  defaultConfig {
   applicationId = "it.tgfm"; minSdk = 26; targetSdk = 35
-  versionCode = 18; versionName = "1.5.9"
+  versionCode = 19; versionName = "1.5.10"
+  buildConfigField("int", "TELEGRAM_API_ID", telegramApiId.toString())
+  buildConfigField("String", "TELEGRAM_API_HASH", "\"$telegramApiHash\"")
   ndk { abiFilters += "arm64-v8a" }
  }
  val releaseSigning = listOf("TGFM_KEYSTORE", "TGFM_STORE_PASSWORD", "TGFM_KEY_ALIAS", "TGFM_KEY_PASSWORD").associateWith { System.getenv(it) }
@@ -32,7 +47,7 @@ android {
    signingConfig = signingConfigs.findByName("release")
   }
  }
- buildFeatures { compose = true }
+ buildFeatures { compose = true; buildConfig = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
  packaging { jniLibs.useLegacyPackaging = false; resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }

@@ -34,7 +34,9 @@ class TelegramReader(private val send: suspend (JSONObject) -> JSONObject) {
 
  /** Deliver a proven slice and its exclusive resume boundary together. */
  suspend fun readHistory(chatId: Long, span: HistoryRange, fromHead: Boolean = false, page: (HistoryRange, List<JSONObject>) -> Unit) {
-  var upper = span.end
+  // A persisted exclusive boundary can name a deleted post (or be a synthetic ID).
+  // Seek its second by date, then discard newer IDs without skipping same-second posts.
+  var upper = if (span.end.id == 0L) span.end else HistoryPoint(span.end.date + 1)
   suspend fun history(from: Long): List<JSONObject> {
    val array = send(request("getChatHistory", "chat_id" to chatId, "from_message_id" to from,
     "offset" to 0, "limit" to 100, "only_local" to false)).getJSONArray("messages")
@@ -63,8 +65,11 @@ class TelegramReader(private val send: suspend (JSONObject) -> JSONObject) {
    check(messages.isEmpty() || older.isNotEmpty()) { it.tgfm.Words.get(it.tgfm.R.string.cache_partial) }
    val oldest = older.lastOrNull()?.let { HistoryPoint(it.getLong("date"), it.getLong("id")) }
    val lower = if (oldest == null || oldest < span.start) span.start else oldest
-   val examined = HistoryRange(lower, upper)
-   page(examined, older.filter { HistoryPoint(it.getLong("date"), it.getLong("id")) in examined })
+   val end = minOf(upper, span.end)
+   if (lower < end) {
+    val examined = HistoryRange(lower, end)
+    page(examined, older.filter { HistoryPoint(it.getLong("date"), it.getLong("id")) in examined })
+   }
    upper = lower
   }
  }

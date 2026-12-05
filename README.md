@@ -1,5 +1,7 @@
 [English](README.md) | [Italiano](README_IT.md)
 
+Vibe Coding! Codex developed this code under the supervision of TheyKilledKenny.
+
 # TgFM - Telegram File Manager
 
 ![TgFM - Telegram File Manager: select, save, and share your files](docs/assets/tgfm-cover.svg)
@@ -77,8 +79,8 @@ The project includes only the ARM64 native library. For an x86/x86_64 emulator o
 ## Installation and first sign-in
 
 1. In your phone’s browser, open the TgFM Releases page and download the APK for your chosen version from **Assets**. Open the `.apk` file from your downloads and choose **Install**. If Android asks, allow **Install unknown apps** for the browser or file manager you used. A computer, ADB, and USB debugging are not needed. To update an installed copy with the same signature, open the new APK without uninstalling the app or deleting its data.
-2. Open **Settings**, grant file access, and choose the folder under **Files and folder**. Under **Telegram**, enter your **API ID** and **API hash**, obtained from [my.telegram.org](https://my.telegram.org) under *API development tools*. These are Telegram app credentials, not a Bot API token. You do not need to rebuild the APK.
-3. Tap **Set up access**, then enter your number with its international prefix, the received code, and your two-step verification password if required. The app also handles email steps requested by TDLib. Set up access starts a new session, deleting the previous Telegram database; you do not need to tap it on every launch after a successful login.
+2. Open **Settings**, grant file access, and choose the folder under **Files and folder** (default `Download/TgFM`).
+3. Under **Telegram**, tap **Sign in to Telegram** and enter your phone number with its international prefix, the code you receive, and your two-step verification password if required. If Telegram requests email verification, follow the prompts.
 4. Under **Settings → Favorite channels**, tap **Refresh channels and groups**, search by name, and check the ones to add to favorites. For an invite-only channel, first join it using the official Telegram app.
 
 On Android 11 or later, access to the external folder requires **All files access**, available under special access in Android settings. On Android 8–10, storage permission is requested.
@@ -133,16 +135,16 @@ In **Settings → Favorite channels**, tap the settings icon beside the channel 
 
 - In **Selection**, returning to the channel restores the last period read. Changing the period immediately shows cached attachments within the chosen dates, even offline. The list uses the current filters and photo cover settings.
 - Tap **Read** to fill in missing intervals. If the period includes today, TgFM also checks for posts published since the last read. Results appear as they arrive. If the read is interrupted, completed pages are available when you resume.
-- To check for edits or deletions in older posts, reopen the favorite’s profile, choose **Refresh from Telegram** and select the period to read again.
+- Telegram’s confirmed deletions are removed from the enabled cache. If a transfer finds a deleted or replaced attachment, TgFM corrects the entry and drops the old file from the retry list. To check for other edits or deletions in older posts, reopen the favorite’s profile, choose **Refresh from Telegram** and select the period to read again.
 - Turning the option off keeps the list for the next time you enable it. **Clear cache** is available even with caching off if stored data exists. It clears the metadata and the periods read for that favorite and account. Files in the working folder and TDLib’s temporary transfer cache are managed separately.
 
 ## Compact filter groups and covers
 
 In **Filters**, tap a channel heading to collapse or expand its rules. The rule count and enabled count remain visible. **Collapse all / Expand all** controls all groups; collapsing a group does not disable its filters. The open/closed state survives screen changes and activity recreation.
 
-In **Settings → Favorite channels**, open the settings icon beside a favorite and enable **Photo covers**. A photo in the immediately preceding message is associated with the next document, audio or video file. For a multipart archive, the photo preceding its first published part is used. An intervening text or other message breaks the association; web previews and stickers are not used.
+In **Settings → Favorite channels**, open the settings icon beside a favorite and enable **Photo covers**. The immediately preceding post can supply a cover for a document, audio file or video. Photos, stickers, Telegram animations and GIF or WebP documents can supply a still preview. For a multipart archive, the cover must precede its first published part. An intervening message breaks the association. For periods cached with an earlier version, choose **Refresh from Telegram** to recognize the new cover types.
 
-Tap the left column to select the file. Its cover shows the selection indicator. Files without covers use a standard checkbox in the same column. Tap the rest of the row for the preview and captions. In cover mode, photos used as covers are hidden from the list and excluded from automatic selection and Select all. Switching cover mode off shows them again immediately. Image details show the saved image or an available Telegram thumbnail, including for images posted as documents. This also works with photo covers turned off.
+Tap the left column to select the file. Its cover shows the selection indicator. Files without covers use a standard checkbox in the same column. Tap the rest of the row to open the details. Images and covers have the same preview area at the top, with the filename and captions below. In cover mode, attachments used as covers are hidden from the list and excluded from automatic selection and Select all. Switching cover mode off shows them again immediately. Image details show the saved image or an available Telegram thumbnail, including for images posted as documents. This also works with photo covers turned off.
 
 ## Favorite channels and groups
 
@@ -299,7 +301,7 @@ Supported naming conventions include `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7
 
 ## Local data and security
 
-- API ID/hash, database key, and FTP configuration are encrypted with AES-GCM and Android Keystore.
+- The database key and FTP configuration are encrypted with AES-GCM and Android Keystore.
 - The TDLib session database is encrypted and remains private; login codes and 2FA passwords are not saved by the app.
 - Channels, rules, and preferences remain in private storage.
 - Saved attachments and the TDLib cache are in the external folder, so they are also accessible through an authorized file manager.
@@ -348,6 +350,8 @@ sdk.dir=/absolute/path/to/Android/Sdk
 ```
 
 `local.properties` must not be added to the repository.
+
+To build TgFM, register the application under **API development tools** at [my.telegram.org](https://my.telegram.org). Add `TGFM_API_ID` and `TGFM_API_HASH` to `local.properties`, one `name=value` property per line, or set the corresponding environment variables. The build embeds these values in the APK. They stay out of Git but can be extracted from the package.
 
 ### 3. Generate the release APK
 

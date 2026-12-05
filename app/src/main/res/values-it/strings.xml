@@ -64,8 +64,7 @@
     <string name="missing_filename_inside_the_archive">"Nome mancante nell\'archivio."</string>
     <string name="file_not_found_in_the_archive">"File non trovato nell\'archivio."</string>
     <string name="could_not_save_ftp_settings">"Impossibile salvare la configurazione FTP."</string>
-    <string name="invalid_api_id_or_api_hash">"API ID o API hash non validi."</string>
-    <string name="could_not_save_credentials">"Impossibile salvare le credenziali."</string>
+    <string name="could_not_save_session_key">"Impossibile salvare la chiave della sessione Telegram."</string>
     <string name="enter_the_ftp_hostname_without_ftp_or">"Inserisci l\'host FTP, senza ftp:// o percorsi."</string>
     <string name="invalid_ftp_port">"Porta FTP non valida."</string>
     <string name="enter_the_ftp_username_or_anonymous_if">"Inserisci l\'utente FTP (anche anonymous, se previsto dal server)."</string>
@@ -135,7 +134,7 @@
     <string name="could_not_read_download_settings">"Impossibile leggere la gestione download: %1$s"</string>
     <string name="opening_archive">"Apertura archivio…"</string>
     <string name="could_not_read_ftp_settings_set_up">"Configurazione FTP non leggibile. Puoi configurare nuovamente il server FTP."</string>
-    <string name="enter_your_api_id_and_api_hash">"Configura API ID e API hash per iniziare un nuovo accesso Telegram."</string>
+    <string name="cannot_read_telegram_session">"Impossibile aprire la sessione Telegram salvata. Ricomincia l’accesso."</string>
     <string name="code">"codice"</string>
     <string name="enter_the_code_from_telegram">"Inserisci il codice ricevuto da Telegram (%1$s)."</string>
     <string name="two_step_verification_hint">"Verifica in due passaggi. Suggerimento: %1$s"</string>
@@ -152,7 +151,6 @@
     <string name="starting_telegram_sign_in">"Avvio accesso Telegram…"</string>
     <string name="could_not_start_a_new_telegram_session">"Impossibile iniziare una nuova sessione Telegram."</string>
     <string name="could_not_start_telegram">"Impossibile avviare Telegram."</string>
-    <string name="closing_session">"Chiusura accesso…"</string>
     <string name="checking_credentials">"Verifica credenziali…"</string>
     <string name="wait_for_the_next_sign_in_step">"Attendi il prossimo passaggio di autenticazione."</string>
     <string name="requesting_a_new_code">"Richiesta nuovo codice…"</string>
@@ -257,10 +255,8 @@
     <string name="clear_temporary_cache">"Svuota cache temporanea"</string>
     <string name="status">"Stato · %1$s"</string>
     <string name="give_tgfm_access_to_the_working_folder">"Prima di collegare Telegram, consenti a TgFM di usare la cartella dei file."</string>
-    <string name="telegram_api_credentials">"Credenziali dell\'app Telegram"</string>
-    <string name="get_your_api_id_and_api_hash">"Ottieni API ID e API hash da my.telegram.org → API development tools. Configura accesso avvia un nuovo login, poi inserisci telefono, codice ed eventuale password 2FA."</string>
-    <string name="set_up_access">"Configura accesso"</string>
-    <string name="start_over_change_api_credentials">"Ricomincia / modifica credenziali API"</string>
+    <string name="sign_in_to_telegram">"Accedi a Telegram"</string>
+    <string name="restart_sign_in">"Ricomincia accesso"</string>
     <string name="phone_with_country_code">"Telefono · +39…"</string>
     <string name="two_step_password">"Password 2FA"</string>
     <string name="email">"E-mail"</string>

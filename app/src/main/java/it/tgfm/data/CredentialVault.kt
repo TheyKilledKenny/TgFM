@@ -15,7 +15,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class Credentials(val apiId: Int, val apiHash: String, val databaseKey: String)
 class CredentialVault(context: Context) {
  private val prefs = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
  private val alias = "tgfm.credentials.v1"
@@ -41,21 +40,26 @@ class CredentialVault(context: Context) {
   val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(cipher.doFinal(json.toByteArray()), Base64.NO_WRAP)
   check(prefs.edit().putString("ftp", encrypted).commit()) { Words.get(R.string.could_not_save_ftp_settings) }
  }
- fun load(): Credentials? {
+ fun loadDatabaseKey(): String? {
   val encrypted = prefs.getString("encrypted", null) ?: return null
   val parts = encrypted.split(":")
   val cipher = Cipher.getInstance("AES/GCM/NoPadding")
   cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
   val json = JSONObject(String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8))
-  return Credentials(json.getInt("id"), json.getString("hash"), json.getString("key"))
+  val databaseKey = json.getString("key")
+  // Older records included personal API credentials. Keep only the database key.
+  if (json.has("id") || json.has("hash")) storeDatabaseKey(databaseKey)
+  return databaseKey
  }
- fun saveNew(apiId: Int, apiHash: String): Credentials {
-  require(apiId > 0 && Regex("[a-fA-F0-9]{32}").matches(apiHash)) { Words.get(R.string.invalid_api_id_or_api_hash) }
+ fun newDatabaseKey(): String {
   val databaseKey = Base64.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) }, Base64.NO_WRAP)
-  val json = JSONObject().put("id", apiId).put("hash", apiHash).put("key", databaseKey).toString()
+  storeDatabaseKey(databaseKey)
+  return databaseKey
+ }
+ private fun storeDatabaseKey(databaseKey: String) {
+  val json = JSONObject().put("key", databaseKey).toString()
   val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
   val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(cipher.doFinal(json.toByteArray()), Base64.NO_WRAP)
-  check(prefs.edit().putString("encrypted", encrypted).commit()) { Words.get(R.string.could_not_save_credentials) }
-  return Credentials(apiId, apiHash, databaseKey)
+  check(prefs.edit().putString("encrypted", encrypted).commit()) { Words.get(R.string.could_not_save_session_key) }
  }
 }

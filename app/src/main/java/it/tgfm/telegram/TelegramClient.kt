@@ -5,7 +5,7 @@ import it.tgfm.Words
 
 import android.content.Context
 import it.tgfm.core.*
-import it.tgfm.data.Credentials
+import it.tgfm.BuildConfig
 import it.tgfm.data.WorkFolder
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -28,6 +28,10 @@ class TelegramException(val code: Int, detail: String): Exception(when {
  detail.contains("PHONE_NUMBER_INVALID") -> Words.get(R.string.invalid_phone_number_include_the_international_dialing)
  else -> "Telegram: $detail ($code)"
 })
+class UnavailableAttachment(val messageNow: JSONObject?) : Exception(Words.get(R.string.the_attachment_changed_or_is_no_longer))
+
+data class DeletedPosts(val client: Int, val chat: Long, val ids: Set<Long>)
+
 class TelegramClient(private val context: Context) {
  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
  private val pending = ConcurrentHashMap<String, CompletableDeferred<JSONObject>>()
@@ -42,12 +46,15 @@ class TelegramClient(private val context: Context) {
  val files = _files.asSharedFlow()
  private val _errors = MutableSharedFlow<String>(extraBufferCapacity = 8)
  val errors = _errors.asSharedFlow()
+ // The receive loop must remain available for replies while cache I/O is in progress.
+ private val deletions = kotlinx.coroutines.channels.Channel<DeletedPosts>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+ val deletedPosts = deletions.receiveAsFlow()
  private val parametersLock = Mutex()
  private var configuredClientId = 0
- private var credentials: Credentials? = null
+ private var databaseKey: String? = null
  private var receiving = false
- @Synchronized fun start(c: Credentials) {
-  credentials = c
+ @Synchronized fun start(databaseKey: String) {
+  this.databaseKey = databaseKey
   if (clientId != 0 && _auth.value.optString("@type") != "authorizationStateClosed") {
    if (_auth.value.optString("@type") == "authorizationStateWaitTdlibParameters") {
     scope.launch { runCatching { parameters() }.onFailure { _errors.emit(it.message ?: Words.get(R.string.invalid_telegram_parameters)) } }
@@ -79,6 +86,10 @@ class TelegramClient(private val context: Context) {
         json.getJSONObject("value").optLong("value").takeIf { it > 0 }?.let { sessionAccount = it }
        }
        "updateConnectionState" -> _connection.value = when (json.getJSONObject("state").optString("@type")) { "connectionStateReady" -> R.string.connected; "connectionStateUpdating" -> R.string.updating; "connectionStateWaitingForNetwork" -> R.string.no_internet_connection; else -> R.string.connecting_to_telegram }
+       "updateDeleteMessages" -> if (json.optBoolean("is_permanent") && !json.optBoolean("from_cache")) {
+        val ids = json.getJSONArray("message_ids")
+        deletions.trySend(DeletedPosts(clientId, json.getLong("chat_id"), (0 until ids.length()).mapTo(hashSetOf(), ids::getLong)))
+       }
        "updateFile" -> _files.tryEmit(json.getJSONObject("file"))
       }
      } catch (e: Exception) { _errors.tryEmit(e.message ?: Words.get(R.string.invalid_telegram_response)) }
@@ -99,13 +110,12 @@ class TelegramClient(private val context: Context) {
  private suspend fun parameters() = parametersLock.withLock {
   val configuringClientId = clientId
   if (configuredClientId == configuringClientId) return@withLock
-  val c = requireNotNull(credentials)
   val folder = WorkFolder(context).apply { requireReady() }
   TelegramInitialization { send(it, 30_000) }.initialize(request("setTdlibParameters", "database_directory" to File(context.filesDir, "telegram").absolutePath,
    "files_directory" to File(folder.cache, "tdlib").apply { mkdirs() }.absolutePath,
-   "database_encryption_key" to c.databaseKey, "use_file_database" to true, "use_chat_info_database" to true,
-   "use_message_database" to true, "use_secret_chats" to false, "api_id" to c.apiId, "api_hash" to c.apiHash,
-   "system_language_code" to Words.locale.language, "device_model" to android.os.Build.MODEL, "system_version" to android.os.Build.VERSION.RELEASE, "application_version" to "1.5.9"))
+   "database_encryption_key" to requireNotNull(databaseKey), "use_file_database" to true, "use_chat_info_database" to true,
+   "use_message_database" to true, "use_secret_chats" to false, "api_id" to BuildConfig.TELEGRAM_API_ID, "api_hash" to BuildConfig.TELEGRAM_API_HASH,
+   "system_language_code" to Words.locale.language, "device_model" to android.os.Build.MODEL, "system_version" to android.os.Build.VERSION.RELEASE, "application_version" to "1.5.10"))
   configuredClientId = configuringClientId
   Unit
  }
@@ -121,6 +131,10 @@ class TelegramClient(private val context: Context) {
   } finally { pending.remove(id) }
  }
  private val reader = TelegramReader { send(it) }
+ fun isCurrent(update: DeletedPosts) = update.client == clientId
+ suspend fun accountFor(update: DeletedPosts): Long? =
+  if (isCurrent(update)) accountId().takeIf { isCurrent(update) } else null
+
  suspend fun accountId(): Long {
   sessionAccount.takeIf { it > 0 }?.let { return it }
   val session = clientId
@@ -143,13 +157,18 @@ class TelegramClient(private val context: Context) {
   }
  }
 
+ private suspend fun attachmentMessage(a: Attachment): JSONObject = try {
+  send(request("getMessage", "chat_id" to a.chatId, "message_id" to a.messageId))
+ } catch (e: TelegramException) {
+  if (e.code == 404 && connection.value == R.string.connected) throw UnavailableAttachment(null) else throw e
+ }
  suspend fun resolveCached(a: Attachment): Attachment {
   val slot = a.cachedSlot ?: return a
-  val message = send(request("getMessage", "chat_id" to a.chatId, "message_id" to a.messageId))
+  val message = attachmentMessage(a)
   val files = AttachmentMapper.fromMessage(message)
   val current = if (a.remoteUnique.isNotEmpty()) files.firstOrNull { it.remoteUnique == a.remoteUnique }
    else files.getOrNull(slot)?.takeIf { it.category == a.category && it.size == a.size && it.name == a.name }
-  check(current != null) { Words.get(R.string.the_attachment_changed_or_is_no_longer) }
+  if (current == null) throw UnavailableAttachment(message)
   return a.copy(fileId = current.fileId)
  }
  suspend fun channels(progress: (List<Channel>) -> Unit = {}) = reader.channels(progress)
@@ -160,8 +179,8 @@ class TelegramClient(private val context: Context) {
   withTimeout(20_000) { auth.first { it.optString("@type") == "authorizationStateClosed" } }
  }
  private suspend fun validateAttachment(a: Attachment) {
-  val current = send(request("getMessage", "chat_id" to a.chatId, "message_id" to a.messageId))
-  check(AttachmentMapper.fromMessage(current).any { it.fileId == a.fileId }) { Words.get(R.string.the_attachment_changed_or_is_no_longer) }
+  val current = attachmentMessage(a)
+  if (AttachmentMapper.fromMessage(current).none { it.fileId == a.fileId }) throw UnavailableAttachment(current)
  }
  suspend fun startStreaming(a: Attachment) {
   validateAttachment(a)
@@ -223,6 +242,8 @@ class TelegramClient(private val context: Context) {
     }
     cleanup.exceptionOrNull()?.let { _errors.tryEmit(Words.get(R.string.could_not_remove_the_partial_tdlib_file, a.name, it.message)) }
    }
+   // The post can disappear between validation and the file request.
+   if (e is TelegramException && e.code in setOf(400, 404) && connection.value == R.string.connected) validateAttachment(a)
    throw e
   }
  }

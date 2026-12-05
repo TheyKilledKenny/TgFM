@@ -87,8 +87,6 @@ import java.time.format.DateTimeFormatter
  val desired = s.attachments.filter { it.key in desiredKeys }
  val unwanted = s.attachments.filter { it.key in unwantedKeys }
  val learning = remember(desired, unwanted, s.channel?.id) { FilterEngine.learn(desired, unwanted).let { result -> result.copy(rules = result.rules.map { it.copy(channelId = s.channel?.id) }) } }
- var apiId by rememberSaveable { mutableStateOf("") }
- var apiHash by remember { mutableStateOf("") }
  var authInput by remember(s.auth) { mutableStateOf("") }
  val snackbar = remember { SnackbarHostState() }
  LaunchedEffect(s.message) { if (s.message.isNotEmpty()) { snackbar.showSnackbar(s.message); vm.dismissMessage() } }
@@ -230,18 +228,12 @@ import java.time.format.DateTimeFormatter
        } }
          if (!s.fileAccess) item { Text(Words.get(R.string.give_tgfm_access_to_the_working_folder)); Button(onClick = onStorageAccess, enabled = !s.busy) { Text(Words.get(R.string.grant_file_access)) } }
        if (s.auth in listOf("notStarted", "authorizationStateClosed") || (s.auth == "authorizationStateWaitTdlibParameters" && s.loginError.isNotBlank())) {
-        item { InfoCard {
-         Text(Words.get(R.string.telegram_api_credentials), style = MaterialTheme.typography.titleMedium)
-         Text(Words.get(R.string.get_your_api_id_and_api_hash), style = MaterialTheme.typography.bodySmall)
-         OutlinedTextField(apiId, { apiId = it }, label = { Text("API ID") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
-         OutlinedTextField(apiHash, { apiHash = it }, label = { Text("API hash") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
-         Button(onClick = { vm.connect(apiId, apiHash); apiHash = "" }, enabled = !s.busy && s.fileAccess && apiId.isNotBlank() && apiHash.isNotBlank()) { Text(Words.get(R.string.set_up_access)) }
-
-        } }
+        item { Button(onClick = vm::connect, enabled = !s.busy && s.fileAccess) { Text(Words.get(R.string.sign_in_to_telegram)) } }
        }
        s.authState?.let(vm::authDescription)?.takeIf { it.isNotEmpty() }?.let { item { Text(it) } }
-       if (s.auth !in listOf("notStarted", "authorizationStateClosed", "authorizationStateReady", "authorizationStateClosing", "authorizationStateLoggingOut")) {
-        item { TextButton(onClick = vm::reconfigure, enabled = !s.busy) { Text(Words.get(R.string.start_over_change_api_credentials)) } }
+       if (s.auth !in listOf("authorizationStateReady", "authorizationStateClosing", "authorizationStateLoggingOut") &&
+        (s.loginError.isNotBlank() || s.auth.startsWith("authorizationStateWait"))) {
+        item { TextButton(onClick = vm::restartSignIn, enabled = !s.busy && s.fileAccess) { Text(Words.get(R.string.restart_sign_in)) } }
        }
        if (s.auth in listOf("authorizationStateWaitPhoneNumber", "authorizationStateWaitCode", "authorizationStateWaitPassword", "authorizationStateWaitEmailAddress", "authorizationStateWaitEmailCode")) {
         item { InfoCard {
@@ -518,21 +510,22 @@ import java.time.format.DateTimeFormatter
   }
   attachmentDetails?.let { a -> AlertDialog(onDismissRequest = { attachmentDetails = null }, title = { Text(Words.get(R.string.file_details)) }, text = {
    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val image = a.imagePreview
+    val cover = a.cover.takeIf { s.showCovers }
+    (image ?: cover)?.let { preview ->
+     val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+     CoverThumbnail(preview, vm, Modifier.fillMaxWidth().height(screenHeight * 0.5f),
+      description = if (image != null) a.name else Words.get(R.string.cover_from_previous_message),
+      localPath = if (image != null) s.downloads.firstOrNull { a.matchesSource(it.sourceKey) }?.path else null,
+      fallback = { Text(Words.get(R.string.no_image_preview), style = MaterialTheme.typography.bodySmall) })
+    }
     Text(a.name, fontWeight = FontWeight.SemiBold)
     Text("${a.category.label} · .${a.extension} · ${sizeLabel(a.size)}")
     if (a.date > 0) Text(DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, Words.locale).format(Date(a.date * 1000)))
     Text(FilterEngine.classify(a, s.activeRules).label)
-    a.imagePreview?.let { preview ->
-     CoverThumbnail(preview, vm, Modifier.fillMaxWidth().height(180.dp), description = a.name,
-      localPath = s.downloads.firstOrNull { a.matchesSource(it.sourceKey) }?.path,
-      fallback = { Text(Words.get(R.string.no_image_preview), style = MaterialTheme.typography.bodySmall) })
-    }
-    if(s.showCovers) a.cover?.let { cover ->
-     CoverThumbnail(cover, vm, Modifier.fillMaxWidth().heightIn(max = 220.dp).height(180.dp))
-     if(cover.caption.isNotBlank() && cover.caption != a.caption) {
+    if (cover != null && cover.caption.isNotBlank() && cover.caption != a.caption) {
       Text(Words.get(R.string.cover_caption), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
       androidx.compose.foundation.text.selection.SelectionContainer { Text(cover.caption) }
-     }
     }
     if (a.caption.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer { Text(a.caption) }
    }

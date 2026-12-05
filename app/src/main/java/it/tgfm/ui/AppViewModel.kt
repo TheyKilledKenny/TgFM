@@ -4,15 +4,14 @@ import it.tgfm.R
 import it.tgfm.Words
 
 import android.app.Application
-import android.content.Intent
 import android.net.Uri
 import java.io.File
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import it.tgfm.TgfmApp
 import it.tgfm.TransferService
 import it.tgfm.core.*
+import it.tgfm.telegram.UnavailableAttachment
 import it.tgfm.telegram.request
 import it.tgfm.data.*
 import kotlinx.coroutines.*
@@ -66,7 +65,7 @@ data class UiState(
    file.cover?.messageId?.let { file.chatId to it }
   }.toHashSet() else emptySet()
   val eligible = if (usedPhotos.isEmpty()) files else files.filterNot {
-   it.category == Category.IMAGE && (it.chatId to it.messageId) in usedPhotos
+   (it.chatId to it.messageId) in usedPhotos
   }
   val existing = if (keepExistingSelection) attachments.mapTo(hashSetOf()) { it.key } else emptySet()
   val selection = eligible.filter {
@@ -146,10 +145,26 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
     if (next.auth != it.auth && (next.auth == "authorizationStateReady" || it.auth == "authorizationStateReady")) next.resetListing().copy(restoreReadPeriod = next.auth == "authorizationStateReady" && next.channel?.profile?.cacheAttachments == true) else next
    }
    routeForConfiguration()
-   if (auth.optString("@type") == "authorizationStateClosed") _state.update { it.copy(channels = emptyList(), allAttachments = emptyList(), attachments = emptyList(), selected = emptySet(), scannedPeriod = null, scanComplete = false) }
+   if (auth.optString("@type") == "authorizationStateClosed") _state.update { it.copy(channels = emptyList(), allAttachments = emptyList(), attachments = emptyList(), selected = emptySet(), retry = emptyList(), scannedPeriod = null, scanComplete = false) }
   } }
   viewModelScope.launch { tg.connection.collect { connection -> _state.update { it.copy(connection = connection) } } }
   viewModelScope.launch { tg.errors.collect { error -> notify(error); if (_state.value.auth != "authorizationStateReady") _state.update { it.copy(loginError = error) } } }
+  viewModelScope.launch(Dispatchers.IO) {
+   tg.deletedPosts.collect { deletion ->
+    try {
+     previewLock.withLock {
+      if (_state.value.favorites.none { it.id == deletion.chat && it.profile.cacheAttachments }) return@withLock
+      val account = tg.accountFor(deletion) ?: return@withLock
+      val changed = AttachmentCache(app, account, deletion.chat).use { it.hasHistory() && it.deleteMessages(deletion.ids) }
+      if (changed && tg.isCurrent(deletion)) _state.update { s ->
+       s.copy(previewPending = s.previewPending || (s.channel?.id == deletion.chat && s.channel.profile.cacheAttachments),
+        retry = s.retry.filterNot { it.chatId == deletion.chat && it.messageId in deletion.ids })
+      }
+     }
+    } catch (e: CancellationException) { currentCoroutineContext().ensureActive() }
+    catch (e: Exception) { notify(e.localizedMessage ?: Words.get(R.string.operation_failed)) }
+   }
+  }
   viewModelScope.launch { tg.files.collect { f ->
    _state.update { s ->
     val id = f.optInt("id"); val active = s.activeDownloads[id]
@@ -161,7 +176,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    }
   } }
   launchOperation(Words.get(R.string.opening_archive), onFinished = { _state.update { it.copy(ready = true) } }) {
-   val credentials = savedCredentials()
+   val databaseKey = savedDatabaseKey()
    val initialConfig = app.preferences.configuration.first()
    val clearPrevious = app.preferences.clearBeforeDownload.first()
    applyConfiguration(initialConfig)
@@ -170,14 +185,14 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    try { _state.update { it.copy(ftp = app.vault.loadFtp()) } }
    catch (_: Exception) { notify(Words.get(R.string.could_not_read_ftp_settings_set_up)) }
    refreshDownloads(selectAll = true)
-   if (credentials != null && app.storage.folder.hasAccess()) {
+   if (databaseKey != null && app.storage.folder.hasAccess()) {
     app.storage.folder.requireReady()
-    tg.start(credentials)
+    tg.start(databaseKey)
    }
   }
  }
- private fun savedCredentials(): Credentials? = try { app.vault.load() } catch (_: Exception) {
-  notify(Words.get(R.string.enter_your_api_id_and_api_hash))
+ private fun savedDatabaseKey(): String? = try { app.vault.loadDatabaseKey() } catch (_: Exception) {
+  _state.update { it.copy(loginError = Words.get(R.string.cannot_read_telegram_session)) }
   null
  }
 
@@ -222,16 +237,12 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   _state.update { it.copy(busy = true, progress = label, fraction = null, failures = emptyList()) }
   val job = viewModelScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
    try {
-    if (transfer) ContextCompat.startForegroundService(app, Intent(app, TransferService::class.java))
     ensureActive()
-    body()
+    if (transfer) TransferService.during(app, body) else body()
    } catch (e: TimeoutCancellationException) { notify(Words.get(R.string.timed_out_check_your_connection_and_try)) }
    catch (e: CancellationException) { throw e }
    catch (e: Exception) { notify(e.message ?: Words.get(R.string.operation_failed)) }
    catch (e: UnsatisfiedLinkError) { notify(Words.get(R.string.tdlib_unavailable_for_this_device, e.message)) }
-   finally {
-    if (transfer) app.stopService(Intent(app, TransferService::class.java))
-   }
   }
   operation = job
   job.invokeOnCompletion { cause ->
@@ -246,27 +257,23 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   job.start()
  }
  fun cancel() { operation?.cancel() }
- fun connect(id: String, hash: String) = launchOperation(Words.get(R.string.starting_telegram_sign_in)) {
+ fun connect() = launchOperation(Words.get(R.string.starting_telegram_sign_in)) {
   _state.update { it.copy(loginError = "") }
   try {
-   val apiId = id.trim().toIntOrNull() ?: 0
-   val apiHash = hash.trim()
-   require(apiId > 0 && Regex("[a-fA-F0-9]{32}").matches(apiHash)) { Words.get(R.string.invalid_api_id_or_api_hash) }
    app.storage.folder.requireReady()
-   tg.closeForStorageChange()
-   // Configura accesso starts a new login, without recovering a previous database/key.
-   val database = File(app.filesDir, "telegram")
-   check(!database.exists() || database.deleteRecursively()) { Words.get(R.string.could_not_start_a_new_telegram_session) }
-   val credentials = app.vault.saveNew(apiId, apiHash)
-   tg.start(credentials)
+   tg.start(app.vault.loadDatabaseKey() ?: app.vault.newDatabaseKey())
   } catch (e: Exception) {
    _state.update { it.copy(loginError = e.message ?: Words.get(R.string.could_not_start_telegram)) }
    throw e
   }
  }
- fun reconfigure() = launchOperation(Words.get(R.string.closing_session)) {
+ fun restartSignIn() = launchOperation(Words.get(R.string.starting_telegram_sign_in)) {
+  app.storage.folder.requireReady()
   tg.closeForStorageChange()
+  val database = File(app.filesDir, "telegram")
+  check(!database.exists() || database.deleteRecursively()) { Words.get(R.string.could_not_start_a_new_telegram_session) }
   _state.update { it.copy(loginError = "") }
+  tg.start(app.vault.newDatabaseKey())
  }
  fun authenticate(value: String) = launchOperation(Words.get(R.string.checking_credentials)) {
   val q = when (_state.value.auth) {
@@ -311,10 +318,10 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   if (!_state.value.ready || _state.value.busy) { foregroundRecheckPending = true; return }
   if (_state.value.fileAccess && _state.value.auth == "notStarted") {
    launchOperation(Words.get(R.string.starting_telegram)) {
-    val credentials = savedCredentials() ?: return@launchOperation
+    val databaseKey = savedDatabaseKey() ?: return@launchOperation
     app.storage.folder.requireReady()
     refreshDownloads()
-    tg.start(credentials)
+    tg.start(databaseKey)
    }
   }
  }
@@ -326,13 +333,13 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   app.storage.folder.save(folder)
   app.storage.folder.requireReady()
   updateStorageState(); refreshDownloads(selectAll = changedFolder)
-  savedCredentials()?.let(tg::start)
+  savedDatabaseKey()?.let(tg::start)
  }
  fun clearCache() = launchOperation(Words.get(R.string.clearing_cache)) {
   app.storage.folder.requireReady()
   tg.closeForStorageChange()
   app.storage.clearCache()
-  savedCredentials()?.let(tg::start)
+  savedDatabaseKey()?.let(tg::start)
   notify(Words.get(R.string.cache_cleared_files_saved_in_the_working))
  }
  fun saveFtp(settings: FtpSettings) = launchOperation(Words.get(R.string.saving_ftp_settings)) {
@@ -368,7 +375,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
      currentCoroutineContext().ensureActive()
      _state.update { s ->
       if (s.previewRequest() != request) s
-      else s.withFiles(files, s.showCovers, applyFilters = true).copy(postPeriod = period,
+      else s.withFiles(files, s.showCovers, applyFilters = true, keepExistingSelection = s.cachedListing && s.postPeriod == period).copy(postPeriod = period,
        previewPending = false, restoreReadPeriod = false, cachedListing = true,
        scannedPeriod = if (examined) period to today else null, scanComplete = complete)
      }
@@ -427,7 +434,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    val now = java.time.Instant.now().epochSecond
    val horizon = now + 1
    val span = window.historyUntil(horizon)
-   cacheFor(channel.id).use { cache ->
+   previewLock.withLock { cacheFor(channel.id).use { cache ->
     cache.remember(period)
     if (span != null) {
      val (start, end) = span
@@ -475,7 +482,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
     }
     if (visible) _state.update { it.copy(scanComplete = true) }
     if (refresh) { cache.finishRefresh(); notify(Words.get(R.string.attachment_cache_updated)) }
-   }
+   } }
   }
  fun toggle(key: String, local: Boolean = false) { if (_state.value.busy) return; _state.update { s ->
   if (local) s.copy(downloadedSelection = s.downloadedSelection.toggle(key)) else if (s.attachments.any { it.key == key }) s.copy(selected = s.selected.toggle(key)) else s
@@ -514,9 +521,10 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    _state.update { it.copy(tab = AppTab.DOWNLOADS.ordinal, retry = files) }
    val saved = ConcurrentHashMap<String, Downloaded>()
    val completed = ConcurrentHashMap.newKeySet<String>()
+   val unavailable = ConcurrentHashMap.newKeySet<String>()
    val failures = ConcurrentHashMap<String, String>()
    fun updateSummary() {
-    _state.update { s -> s.copy(retry = files.filterNot { it.key in completed },
+    _state.update { s -> s.copy(retry = s.retry.filterNot { it.key in completed || it.key in unavailable },
      failures = files.mapNotNull { failures[it.key] },
      progress = Words.get(R.string.completed_active, completed.size, files.size, s.activeDownloads.size, ParallelDownloads.LIMIT),
      fraction = completed.size.toFloat() / files.size) }
@@ -536,6 +544,10 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
       completed += a.key
      }
     } catch (e: CancellationException) { throw e }
+    catch (e: UnavailableAttachment) {
+     unavailable += listed.key
+     failures[listed.key] = "${listed.name}: ${e.message}"
+    }
     catch (e: Exception) { failures[listed.key] = "${listed.name}: ${e.message}" }
     finally { runCatching { refreshDownloads() }; updateSummary() }
    }
@@ -551,10 +563,21 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   if (reuse && listed.cachedSlot != null) {
    app.storage.existing(listed)?.let { body(listed, it); return }
   }
-  val live = tg.resolveCached(listed)
-  fileLocks.getOrPut(live.fileId) { Mutex() }.withLock {
-   currentCoroutineContext().ensureActive()
-   body(live, if (reuse) app.storage.existing(live) else null)
+  try {
+   val live = tg.resolveCached(listed)
+   fileLocks.getOrPut(live.fileId) { Mutex() }.withLock {
+    currentCoroutineContext().ensureActive()
+    body(live, if (reuse) app.storage.existing(live) else null)
+   }
+  } catch (e: UnavailableAttachment) {
+   if (listed.cachedSlot != null && _state.value.favorites.any { it.id == listed.chatId && it.profile.cacheAttachments }) previewLock.withLock {
+    cacheFor(listed.chatId).use { cache ->
+     if (cache.hasHistory()) cache.correctMessage(listed.messageId, e.messageNow?.let(CachedPost::from))
+    }
+    _state.update { s -> if (s.channel?.id == listed.chatId && s.channel.profile.cacheAttachments)
+     s.copy(previewPending = true) else s }
+   }
+   throw e
   }
  }
  @Synchronized private fun finishDownload(source: File, target: DownloadTarget): Downloaded =

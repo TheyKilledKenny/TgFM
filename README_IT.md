@@ -1,5 +1,7 @@
 [English](README.md) | [Italiano](README_IT.md)
 
+Vibe Coding! Questo codice è stato sviluppato da Codex, con la supervisione di TheyKilledKenny.
+
 # TgFM - Telegram File Manager
 
 ![TgFM - Telegram File Manager: seleziona, salva e condividi i tuoi file](docs/assets/tgfm-cover.svg)
@@ -77,8 +79,8 @@ Il progetto include soltanto la libreria nativa ARM64. Per un emulatore x86/x86_
 ## Installazione e primo accesso
 
 1. Dal browser del telefono, aprire la pagina Releases di TgFM e scaricare il file APK della versione desiderata dalla sezione **Assets**. Aprire il file `.apk` dai download e scegliere **Installa**. Se Android lo richiede, consentire **Installa app sconosciute** al browser o al gestore file utilizzato. Non servono un computer, ADB o il debug USB. Per aggiornare una copia installata con la stessa firma, aprire il nuovo APK senza disinstallare l’app o cancellarne i dati.
-2. Aprire **Configura**, concedere l’accesso ai file e scegliere la cartella in **File e cartella** (default `Download/TgFM`). In **Telegram**, inserire il proprio **API ID** e **API hash**, ottenuti da [my.telegram.org](https://my.telegram.org) nella sezione *API development tools*. Sono le credenziali di un'app Telegram, non un token Bot API. Non serve ricompilare l'APK.
-3. Premere **Configura accesso**, poi inserire il numero con prefisso internazionale, il codice ricevuto e l'eventuale password di verifica in due passaggi. L'app gestisce anche i passaggi e-mail richiesti da TDLib. Configura accesso avvia una nuova sessione, eliminando il precedente database Telegram; non è necessario premerlo a ogni avvio dopo un login riuscito.
+2. Aprire **Configura**, concedere l’accesso ai file e scegliere la cartella in **File e cartella** (predefinita `Download/TgFM`).
+3. In **Telegram**, premere **Accedi a Telegram** e inserire il numero con prefisso internazionale, il codice ricevuto e l’eventuale password di verifica in due passaggi. Se Telegram richiede una verifica e-mail, seguire le indicazioni sullo schermo.
 4. In **Configura → Canali preferiti**, premere **Aggiorna elenco canali e gruppi**, cercare per nome e spuntare quelli da aggiungere ai preferiti. Per un canale su invito, unirsi prima tramite l'app Telegram ufficiale.
 
 Su Android 11 o successivo, l’accesso alla cartella esterna richiede **Accesso a tutti i file**, disponibile negli accessi speciali delle impostazioni Android. Su Android 8–10 viene richiesto il permesso di archiviazione.
@@ -133,16 +135,16 @@ In **Configura → Canali preferiti**, toccare la rotella accanto al canale o al
 
 - In **Selezione**, tornando sul canale si ritrova l’ultimo periodo letto. Cambiando periodo, l’elenco mostra subito gli allegati già in cache che rientrano nelle date scelte, anche offline. Si applicano i filtri e le impostazioni delle copertine correnti.
 - Premere **Leggi** per completare gli intervalli mancanti. Se il periodo comprende oggi, TgFM cerca anche i post successivi all’ultima lettura. I risultati si aggiungono man mano. Se la lettura si interrompe, le pagine acquisite restano disponibili per la ripresa.
-- Per verificare modifiche o cancellazioni di vecchi post, riaprire il profilo del preferito, scegliere **Aggiorna da Telegram** e indicare il periodo da rileggere.
+- Quando Telegram conferma una cancellazione, TgFM la applica alla cache attiva. Se durante un trasferimento trova un allegato eliminato o sostituito, aggiorna la voce ed esclude il vecchio file da «Riprova». Per verificare altre modifiche o cancellazioni di vecchi post, riaprire il profilo del preferito, scegliere **Aggiorna da Telegram** e indicare il periodo da rileggere.
 - Disattivando l’opzione si conserva l’elenco per la prossima attivazione. **Svuota cache** è disponibile anche a opzione spenta se ci sono dati. Elimina i metadati e gli intervalli letti per quel preferito e quell’account. I file nella cartella di lavoro e la cache temporanea dei trasferimenti TDLib sono gestiti separatamente.
 
 ## Gruppi filtri e copertine
 
 In **Filtri**, toccare l’intestazione di un canale per comprimere o espandere le sue regole. Restano visibili il totale e il numero di regole attive. **Comprimi tutti / Espandi tutti** agisce su tutti i gruppi; comprimere un gruppo non disattiva i filtri. Lo stato aperto/chiuso resta al cambio sezione e alla ricreazione della schermata.
 
-In **Configura → Canali preferiti**, apri le impostazioni accanto al preferito e attiva **Foto di copertina**. Una foto nel messaggio immediatamente precedente viene associata al documento, file audio o video successivo. Per un archivio multipart vale la foto prima della prima parte pubblicata. Un messaggio intermedio interrompe l’associazione; anteprime dei link e sticker non sono utilizzati.
+In **Configura → Canali preferiti**, apri le impostazioni accanto al preferito e attiva **Foto di copertina**. Il post immediatamente precedente può fornire una copertina per un documento, un audio o un video. Foto, sticker, animazioni Telegram e documenti GIF o WebP possono fornire un’anteprima fissa. Per un archivio multipart vale la copertina prima della prima parte pubblicata. Un messaggio intermedio interrompe l’associazione. Per riconoscere i nuovi tipi di copertina in un periodo già in cache con una versione precedente, scegli **Aggiorna da Telegram**.
 
-Tocca la colonna sinistra per selezionare il file. Sulla copertina compare la spunta. I file senza copertina hanno una checkbox standard nella stessa colonna. Tocca il resto della tessera per aprire l’anteprima con le didascalie. In modalità copertina le foto usate come copertine vengono nascoste ed escluse dalla selezione automatica e da Seleziona tutti. Disattivando la modalità ricompaiono subito. Nei dettagli di un’immagine, anche inviata come documento, TgFM mostra la copia locale o la miniatura disponibile su Telegram. Funziona anche con le copertine spente.
+Tocca la colonna sinistra per selezionare il file. Sulla copertina compare la spunta. I file senza copertina hanno una checkbox standard nella stessa colonna. Tocca il resto della tessera per aprire i dettagli. Immagini e copertine hanno lo stesso spazio nella parte alta della finestra, con nome e didascalie sotto. In modalità copertina gli allegati usati come copertine vengono nascosti ed esclusi dalla selezione automatica e da Seleziona tutti. Disattivando la modalità ricompaiono subito. Nei dettagli di un’immagine, anche inviata come documento, TgFM mostra la copia locale o la miniatura disponibile su Telegram. Funziona anche con le copertine spente.
 
 ## Canali e gruppi preferiti
 
@@ -299,7 +301,7 @@ Sono riconosciuti i nomi `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7z.NNN` e `.z
 
 ## Dati locali e sicurezza
 
-- API ID/hash, chiave del database e configurazione FTP sono cifrati con AES-GCM e Android Keystore.
+- La chiave del database e la configurazione FTP sono cifrate con AES-GCM e Android Keystore.
 - Il database della sessione TDLib è cifrato e rimane privato; codici di accesso e password 2FA non vengono salvati dall’app.
 - Canali, regole e preferenze restano nello spazio privato.
 - Allegati salvati e cache TDLib sono nella cartella esterna; sono quindi accessibili anche tramite un gestore file autorizzato.
@@ -348,6 +350,8 @@ sdk.dir=/percorso/assoluto/Android/Sdk
 ```
 
 `local.properties` non deve essere aggiunto al repository.
+
+Per compilare TgFM, registra l’app su [my.telegram.org](https://my.telegram.org) in **API development tools**. In `local.properties` aggiungi `TGFM_API_ID` e `TGFM_API_HASH`, una proprietà per riga nel formato `nome=valore`, oppure imposta le variabili d’ambiente omonime. La build incorpora questi valori nell’APK. Restano fuori da Git ma sono estraibili dal pacchetto.
 
 ### 3. Generare l’APK release
 

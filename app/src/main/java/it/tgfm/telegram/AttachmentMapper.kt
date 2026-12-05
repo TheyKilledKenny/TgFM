@@ -8,16 +8,38 @@ import org.json.JSONObject
 object AttachmentMapper {
  fun coverFromMessage(message: JSONObject): CoverImage? {
   val content = message.optJSONObject("content") ?: return null
-  // Exclude web previews, stickers and pictures embedded in unrelated content.
-  if(content.optString("@type") != "messagePhoto") return null
-  val photo = content.optJSONObject("photo") ?: return null
-  return photoPreview(photo).copy(caption = content.optJSONObject("caption")?.optString("text").orEmpty(), messageId = message.getLong("id"))
+  val image = when (content.optString("@type")) {
+   "messagePhoto" -> photoPreview((content.optJSONObject("photo") ?: return null))
+   "messageSticker" -> (content.optJSONObject("sticker") ?: return null).let { sticker ->
+    val original = sticker.optJSONObject("sticker").takeIf { sticker.optJSONObject("format")?.optString("@type") == "stickerFormatWebp" }
+    mediaPreview(sticker, original)
+   }
+   "messageAnimation" -> (content.optJSONObject("animation") ?: return null).let { animation ->
+    mediaPreview(animation, animation.optJSONObject("animation").takeIf { animation.optString("mime_type") == "image/gif" })
+   }
+   "messageDocument" -> (content.optJSONObject("document") ?: return null).let { document ->
+    if (document.optString("mime_type").lowercase(java.util.Locale.ROOT) !in setOf("image/webp", "image/gif") &&
+     document.optString("file_name").substringAfterLast('.').lowercase(java.util.Locale.ROOT) !in setOf("gif","webp")) return null
+    mediaPreview(document, document.optJSONObject("document"))
+   }
+   else -> return null
+  }
+  return image.takeIf { it.fileId != 0 || it.remoteId.isNotBlank() || it.miniature.isNotBlank() }
+   ?.copy(caption = content.optJSONObject("caption")?.optString("text").orEmpty(), messageId = message.getLong("id"))
  }
  private fun preview(file: JSONObject?, owner: JSONObject) = CoverImage(
   fileId = file?.takeIf { maxOf(it.optLong("size"), it.optLong("expected_size")) <= 256 * 1024 }?.optInt("id") ?: 0,
   remoteId = file?.takeIf { maxOf(it.optLong("size"), it.optLong("expected_size")) <= 256 * 1024 }?.optJSONObject("remote")?.optString("id").orEmpty(),
   miniature = owner.optJSONObject("minithumbnail")?.optString("data").orEmpty()
  )
+ private fun mediaPreview(owner: JSONObject, original: JSONObject?): CoverImage {
+  // GIF/WebP can be displayed as a still. For video and vector formats use a bitmap thumbnail.
+  val small = original?.takeIf { maxOf(it.optLong("size"), it.optLong("expected_size")) in 1..256 * 1024L }
+  val thumbnail = owner.optJSONObject("thumbnail")?.takeIf {
+   it.optJSONObject("format")?.optString("@type") in setOf("thumbnailFormatJpeg", "thumbnailFormatWebp", "thumbnailFormatPng", "thumbnailFormatGif")
+  }
+  return preview(small ?: thumbnail?.optJSONObject("file"), owner)
+ }
  fun chatAvatar(chat: JSONObject): CoverImage? = chat.optJSONObject("photo")?.let { preview(it.optJSONObject("small"), it) }
  private fun photoPreview(photo: JSONObject): CoverImage {
   val sizes = photo.optJSONArray("sizes")

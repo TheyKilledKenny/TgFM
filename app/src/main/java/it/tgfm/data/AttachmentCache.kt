@@ -115,6 +115,19 @@ class AttachmentCache(private val context: Context, account: Long, private val c
   }
   return posts
  }
+ /** Touch only an existing cached post. Coverage and other messages remain valid. */
+ fun deleteMessages(ids: Set<Long>): Boolean {
+  var changed = false
+  transaction {
+   val db = writableDatabase
+   for (id in ids) if (db.delete("posts", "id=?", arrayOf(id.toString())) > 0) changed = true
+  }
+  return changed
+ }
+ fun correctMessage(id: Long, current: CachedPost?) {
+  if (current == null) writableDatabase.delete("posts", "id=?", arrayOf(id.toString()))
+  else writableDatabase.execSQL("UPDATE posts SET metadata=? WHERE id=?", arrayOf<Any>(current.encode(), id))
+ }
  /** Replace only the part actually traversed, in the same transaction as its checkpoint. */
  fun accept(span: HistoryRange, page: List<CachedPost>) = transaction {
   val db = writableDatabase
