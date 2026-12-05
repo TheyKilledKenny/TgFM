@@ -482,3 +482,9 @@ Puoi scegliere una cartella sul dispositivo per i download, condividere i file s
 ### 1.5.9 - Cache dell’elenco allegati per preferito
 
 Con la cache attiva, tornando su un canale o cambiando periodo puoi consultare subito gli allegati già letti. **Leggi** completa le date mancanti e cerca i nuovi post. Dal profilo del preferito puoi aggiornare un periodo per recepire modifiche e cancellazioni su Telegram.
+
+### 1.5.10 - Accesso Telegram, copertine e cache
+
+- Tocca **Accedi a Telegram** e segui le indicazioni per il tuo numero di telefono. L’APK include già le credenziali API di TgFM.
+- Immagini e copertine hanno la stessa anteprima grande nei dettagli del file. Anche sticker, animazioni e documenti GIF o WebP possono fornire una copertina fissa. Per riconoscerli nei periodi già in cache, usa **Aggiorna da Telegram**.
+- Quando Telegram conferma che un post è stato eliminato, TgFM aggiorna la cache attiva. Se un trasferimento trova un allegato eliminato o sostituito, TgFM aggiorna l’elenco e toglie il vecchio file da **Riprova**. La lettura può riprendere anche se il post usato come punto di ripresa è sparito.

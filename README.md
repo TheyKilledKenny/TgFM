@@ -482,3 +482,9 @@ Choose a folder on your device for downloads, share saved files and upload them 
 ### 1.5.9 - Attachment list cache for each favorite
 
 With caching enabled, attachments you have already read appear as soon as you return to a channel or change the period. **Read** fills in missing dates and checks for new posts. From the favorite’s profile you can refresh a period to pick up edits and deletions on Telegram.
+
+### 1.5.10 - Telegram sign-in, covers and cache
+
+- Tap **Sign in to Telegram** and follow the prompts for your phone number. The APK already includes TgFM’s API credentials.
+- Images and covers share the same large preview in file details. Stickers, animations, and GIF or WebP documents can also provide a still cover. To recognize these in periods already cached, use **Refresh from Telegram**.
+- When Telegram confirms that a post was deleted, TgFM updates the enabled cache. If a transfer finds a deleted or replaced attachment, TgFM updates the list and removes the old file from the retry queue. Reading can resume even if the post used as the last checkpoint has disappeared.
