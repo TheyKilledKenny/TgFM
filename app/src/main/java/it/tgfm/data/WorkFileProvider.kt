@@ -35,8 +35,8 @@ class WorkFileProvider : ContentProvider() {
  override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = throw UnsupportedOperationException()
  companion object {
   private fun checked(context: Context, file: File): File {
-   val root = WorkFolder(context).root.canonicalFile
-   require(file.canonicalFile.parentFile == root && !file.name.startsWith(".") && file.isFile) { Words.get(R.string.file_unavailable_in_the_working_folder) }
+   val folder = WorkFolder(context)
+   require(folder.isPublicFile(file)) { Words.get(R.string.file_unavailable_in_the_working_folder) }
    return file
   }
   fun uri(context: Context, file: File): Uri = Uri.Builder().scheme("content").authority(context.packageName + ".files").appendPath(checked(context, file).absolutePath).build()

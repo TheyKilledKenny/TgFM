@@ -43,15 +43,19 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun TgfmScreen(vm: AppViewModel, language: String, onLanguage: (String) -> Unit, onShare: (Downloaded?) -> Unit, onChooseFolder: () -> Unit, onStorageAccess: () -> Unit, onSelectionShare: () -> Unit, onFtp: (Boolean, Boolean, String) -> Unit, onDownload: (Boolean) -> Unit) {
+@Composable fun TgfmScreen(vm: AppViewModel, language: String, onLanguage: (String) -> Unit, onShare: (Downloaded?) -> Unit, onChooseFolder: () -> Unit, onStorageAccess: () -> Unit, onSelectionShare: (Boolean) -> Unit, onLocalTransfer: (Boolean, Boolean) -> Unit, onFtp: (Boolean, Boolean, String) -> Unit, onDownload: (Boolean) -> Unit) {
  val s by vm.state.collectAsStateWithLifecycle()
  var collapsedRuleGroups by rememberSaveable { mutableStateOf(listOf<String>()) }
  var settingsPage by rememberSaveable { mutableStateOf("") }
  var examplesPage by rememberSaveable { mutableStateOf(false) }
  var progressDetails by rememberSaveable { mutableStateOf(false) }
  var attachmentDetails by remember { mutableStateOf<Attachment?>(null) }
+ var similarKey by rememberSaveable(s.channel?.id) { mutableStateOf<String?>(null) }
  var ftpPath by rememberSaveable { mutableStateOf("") }
  var archiveContents by rememberSaveable { mutableStateOf(false) }
+ var shareKeep by rememberSaveable { mutableStateOf(false) }
+ var sendMenu by remember { mutableStateOf(false) }
+ var pickerQuery by rememberSaveable { mutableStateOf("") }
  var ftpKeep by rememberSaveable { mutableStateOf(false) }
  val listState = remember(s.tab, settingsPage, examplesPage, if (s.tab == AppTab.SELECTION.ordinal) s.channel?.id else null) { LazyListState() }
  var permissionPromptHandled by rememberSaveable { mutableStateOf(false) }
@@ -101,6 +105,7 @@ import java.time.format.DateTimeFormatter
   s.tab == AppTab.FILTERS.ordinal && reviewExamples -> Words.get(R.string.confirm_rules)
   s.tab == AppTab.FILTERS.ordinal && examplesPage -> Words.get(R.string.configure_from_examples)
   s.tab == AppTab.SETTINGS.ordinal -> when(settingsPage) { "account" -> "Telegram"; "favorites" -> Words.get(R.string.favorite_channels); "storage" -> Words.get(R.string.files_and_folder); else -> Words.get(R.string.settings) }
+  s.tab == AppTab.FILTERS.ordinal -> Words.get(R.string.automatic_selection)
   else -> AppTab.entries[s.tab].label
  }
  fun openFtp(local: Boolean) {
@@ -129,13 +134,12 @@ import java.time.format.DateTimeFormatter
    Column {
     if (editJson == null && !editFtp) when (s.tab) {
      AppTab.SELECTION.ordinal -> CommandBar(Words.get(R.string.selected, s.selected.size, sizeLabel(s.attachments.filter { it.key in s.selected }.sumOf { it.size }))) {
-      CommandButton(Words.get(R.string.save), !s.busy && s.selected.isNotEmpty(), Modifier.weight(.8f)) { confirmAction = "download" }
-      CommandButton(Words.get(R.string.share), !s.busy && s.selected.isNotEmpty(), Modifier.weight(1f)) { confirmTransfer("share", false) }
-      CommandButton(Words.get(R.string.save_to_ftp), !s.busy && s.selected.isNotEmpty(), Modifier.weight(1.25f)) { openFtp(false) }
+      SendMenu(s.selected.isNotEmpty() && !s.busy, sendMenu, { sendMenu = it },
+       { confirmTransfer("download", false) }, { confirmTransfer("share", false) }, { openFtp(false) })
      }
      AppTab.DOWNLOADS.ordinal -> CommandBar(Words.get(R.string.selected, s.downloadedSelection.size, sizeLabel(s.downloads.filter { it.path in s.downloadedSelection }.sumOf { it.size }))) {
-      CommandButton(Words.get(R.string.share), !s.busy && s.downloadedSelection.isNotEmpty(), Modifier.weight(1f)) { confirmTransfer("share-local", true) }
-      CommandButton(Words.get(R.string.save_to_ftp), !s.busy && s.downloadedSelection.isNotEmpty(), Modifier.weight(1.15f)) { openFtp(true) }
+      SendMenu(s.downloadedSelection.isNotEmpty() && !s.busy, sendMenu, { sendMenu = it },
+       if (s.temporaryView) ({ confirmTransfer("save-local", true) }) else null, { confirmTransfer("share-local", true) }, { openFtp(true) })
       IconButton(onClick = { deleteFiles = vm.selectedDownloads() }, enabled = !s.busy && s.downloadedSelection.isNotEmpty()) { Icon(UiIcons.Delete, Words.get(R.string.delete_selected), tint = if (!s.busy && s.downloadedSelection.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)) }
      }
      AppTab.FILTERS.ordinal -> if (reviewExamples) CommandBar {
@@ -194,7 +198,7 @@ import java.time.format.DateTimeFormatter
          }
          item { SettingsLink("Telegram", if (s.loginError.isNotBlank()) s.loginError else authLabel(s.auth), UiIcons.Selection) { settingsPage = "account" } }
          item { SettingsLink(Words.get(R.string.favorite_channels), Words.get(R.string.favorites, s.favorites.size, s.channel?.title ?: Words.get(R.string.no_active_channel)), UiIcons.Filters) { settingsPage = "favorites" } }
-         item { SettingsLink(Words.get(R.string.files_and_folder), s.workPath + if (s.clearBeforeDownload) Words.get(R.string.delete_previous_files) else Words.get(R.string.keep_previous_files), UiIcons.Download) { settingsPage = "storage" } }
+         item { SettingsLink(Words.get(R.string.files_and_folder), s.workPath, UiIcons.Download) { settingsPage = "storage" } }
          item { SettingsLink(Words.get(R.string.ftp_server), if (s.ftp.host.isBlank()) Words.get(R.string.not_configured) else Words.get(R.string.keep_files, s.ftp.host, if (s.ftp.keep) Words.get(R.string.on) else Words.get(R.string.off)), UiIcons.Settings) { editFtp = true } }
         }
         "storage" -> {
@@ -211,7 +215,16 @@ import java.time.format.DateTimeFormatter
          Switch(s.clearBeforeDownload, vm::clearBeforeDownload, enabled = !s.busy)
          Text(Words.get(R.string.clear_previous_downloads), modifier = Modifier.weight(1f))
         }
-        Text(if (s.clearBeforeDownload) Words.get(R.string.save_and_share_first_delete_files_managed) else Words.get(R.string.files_already_saved_for_the_same_attachment), style = MaterialTheme.typography.bodySmall)
+        Text(Words.get(R.string.temp_policy_help), style = MaterialTheme.typography.bodySmall)
+        if (!s.clearBeforeDownload) {
+         var limit by rememberSaveable(s.tempLimit) { mutableStateOf(s.tempLimit.toString()) }
+         OutlinedTextField(limit, { limit = it }, label = { Text(Words.get(R.string.temp_limit)) },
+          singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+         val mib = limit.toLongOrNull()
+         TextButton(enabled = !s.busy && mib != null && mib in 0..Long.MAX_VALUE / 1048576 && mib != s.tempLimit,
+          onClick = { mib?.let(vm::setTempLimit) }) { Text(Words.get(R.string.save)) }
+        }
+        TextButton(onClick = { confirmAction = "empty-tmp" }, enabled = !s.busy && s.fileAccess) { Text(Words.get(R.string.empty_tmp)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
          Switch(s.archiveDefault, vm::archiveDefault, enabled = !s.busy)
          Text(Words.get(R.string.share_and_send_archive_contents), Modifier.weight(1f))
@@ -393,23 +406,23 @@ import java.time.format.DateTimeFormatter
        item {
         Text(Words.get(R.string.channel_or_group), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box {
-         TextButton(onClick = { selectedChannelMenu = true }, enabled = !s.busy && s.favorites.isNotEmpty(), contentPadding = PaddingValues(0.dp), modifier = Modifier.fillMaxWidth()) {
+         TextButton(onClick = { selectedChannelMenu = true }, enabled = !s.busy, contentPadding = PaddingValues(0.dp), modifier = Modifier.fillMaxWidth()) {
           s.channel?.let { ChannelAvatar(it, vm, Modifier.size(38.dp)); Spacer(Modifier.width(10.dp)) }
           Text(s.channel?.title ?: Words.get(R.string.choose_a_favorite), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
           Icon(UiIcons.Down, Words.get(R.string.switch_favorite_channel))
          }
-         DropdownMenu(expanded = selectedChannelMenu, onDismissRequest = { selectedChannelMenu = false }) {
-          s.favorites.forEach { favorite -> DropdownMenuItem(leadingIcon = { ChannelAvatar(favorite, vm) }, text = { Text(favorite.title) }, onClick = { vm.chooseChannel(favorite); selectedChannelMenu = false }) }
-         }
+
         }
+        s.channel?.let { channel -> TextButton(onClick = { profileId = channel.id }, enabled = !s.busy) { Text(Words.get(R.string.channel_settings)) } }
         if (s.channel?.profile?.cacheAttachments != true && s.connection !in setOf(R.string.connected, R.string.updating)) Text(Words.get(R.string.previously_read_attachments_are_available, Words.get(s.connection)), style = MaterialTheme.typography.labelSmall)
        }
        item { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
        item { PostPeriodSelector(s.postPeriod, vm::postPeriod, enabled = !s.busy) {
-        Button(onClick = vm::scan, enabled = !s.busy && s.auth == "authorizationStateReady" && s.channel != null && s.postPeriod.error() == null) { Text(Words.get(R.string.read)) }
+        Button(onClick = vm::scan, enabled = !s.busy && s.auth == "authorizationStateReady" && s.channel != null && s.postPeriod.error() == null) { Text(Words.get(if (s.scannedPeriod?.first == s.postPeriod) R.string.update_list else R.string.load_files)) }
        } }
        val scanned = s.scannedPeriod
-       if (scanned != null && s.channel?.profile?.cacheAttachments != true) item {
+       if (scanned != null && scanned.first != s.postPeriod) item { Text(Words.get(R.string.load_new_period)) }
+       else if (scanned != null && s.channel?.profile?.cacheAttachments != true) item {
         Text("${if (s.scanComplete) Words.get(R.string.scan_complete) else Words.get(R.string.partial_scan)} · ${scanned.first.description(scanned.second)}", style = MaterialTheme.typography.labelSmall)
        }
        item { HorizontalDivider(Modifier.padding(vertical = 6.dp)) }
@@ -478,8 +491,12 @@ import java.time.format.DateTimeFormatter
        item { ExpandableInfo(Words.get(R.string.manual_selection_and_details)) { Text(Words.get(R.string.manual_selection_applies_to_this_operation_and), style = MaterialTheme.typography.bodySmall) } }
       }
       AppTab.DOWNLOADS.ordinal -> {
+       item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = !s.temporaryView, onClick = { vm.showTemporary(false) }, enabled = !s.busy, label = { Text(Words.get(R.string.saved_area)) })
+        FilterChip(selected = s.temporaryView, onClick = { vm.showTemporary(true) }, enabled = !s.busy, label = { Text(Words.get(R.string.temp_area)) })
+       } }
        item { Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text(s.workPath, style = MaterialTheme.typography.bodySmall); Text(Words.count(R.plurals.saved_files, s.downloads.size), style = MaterialTheme.typography.bodySmall) }
+        Column(Modifier.weight(1f)) { Text(if (s.temporaryView) s.tempPath else s.workPath, style = MaterialTheme.typography.bodySmall); Text(Words.count(R.plurals.saved_files, s.downloads.size), style = MaterialTheme.typography.bodySmall) }
         IconButton(onClick = vm::refreshLocalFiles, enabled = !s.busy) { Icon(UiIcons.Refresh, Words.get(R.string.refresh_file_list)) }
        } }
        item { Row(verticalAlignment = Alignment.CenterVertically) {
@@ -508,6 +525,22 @@ import java.time.format.DateTimeFormatter
     }
    }
   }
+  if (selectedChannelMenu || (s.tab == AppTab.SELECTION.ordinal && s.channel == null && s.ready)) AlertDialog(
+   onDismissRequest = { selectedChannelMenu = false; if (s.channel == null) vm.tab(AppTab.SETTINGS.ordinal) },
+   title = { Text(Words.get(R.string.choose_channel)) },
+   text = { Column {
+    SearchField(pickerQuery, { pickerQuery = it }, Words.get(R.string.search))
+    TextButton(onClick = vm::loadChannels, enabled = !s.busy) { Text(Words.get(R.string.load_channels)) }
+    LazyColumn { items((s.favorites + s.channels).distinctBy { it.id }.filter { ListSearch.matches(it.title, pickerQuery) }, key = { it.id }) { channel ->
+     TextButton(enabled = !s.busy, onClick = { vm.openChannel(channel); selectedChannelMenu = false; pickerQuery = "" }) {
+      ChannelAvatar(channel, vm); Spacer(Modifier.width(8.dp)); Text(channel.title, Modifier.weight(1f))
+     }
+    } }
+   } }, confirmButton = { TextButton(onClick = { selectedChannelMenu = false; if (s.channel == null) vm.tab(AppTab.SETTINGS.ordinal) }) { Text(Words.get(R.string.close)) } })
+  s.spacePrompt?.let { message -> AlertDialog(onDismissRequest = { vm.confirmSpace(false) },
+   title = { Text(Words.get(R.string.temp_exceeded)) }, text = { Text(message) },
+   confirmButton = { TextButton(onClick = { vm.confirmSpace(true) }) { Text(Words.get(R.string.action_continue)) } },
+   dismissButton = { TextButton(onClick = { vm.confirmSpace(false) }) { Text(Words.get(R.string.cancel)) } }) }
   attachmentDetails?.let { a -> AlertDialog(onDismissRequest = { attachmentDetails = null }, title = { Text(Words.get(R.string.file_details)) }, text = {
    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val image = a.imagePreview
@@ -529,7 +562,20 @@ import java.time.format.DateTimeFormatter
     }
     if (a.caption.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer { Text(a.caption) }
    }
+  }, dismissButton = {
+   TextButton(enabled = !s.busy && s.channel?.id == a.chatId, onClick = {
+    attachmentDetails = null
+    similarKey = a.key
+   }) { Text(Words.get(R.string.select_similar)) }
   }, confirmButton = { TextButton(onClick = { attachmentDetails = null }) { Text(Words.get(R.string.close)) } }) }
+  similarKey?.let { key ->
+   s.attachments.firstOrNull { it.key == key }?.let { file ->
+    SimilarFilesDialog(file, s, { similarKey = null }) { rule ->
+     vm.saveRule(rule)
+     similarKey = null
+    }
+   }
+  }
   if (s.ready && !s.busy && !s.fileAccess && !permissionPromptHandled) AlertDialog(
    onDismissRequest = { permissionPromptHandled = true }, title = { Text(Words.get(R.string.file_access_required)) },
    text = { Text(if (android.os.Build.VERSION.SDK_INT >= 30) Words.get(R.string.open_android_special_app_access_and_enable) else Words.get(R.string.allow_file_access_in_android_then_return)) },
@@ -571,18 +617,22 @@ import java.time.format.DateTimeFormatter
    confirmButton = { TextButton(onClick = { vm.remoteCleanup(true) }) { Text(Words.get(R.string.delete_from_ftp)) } },
    dismissButton = { TextButton(onClick = { vm.remoteCleanup(false) }) { Text(Words.get(R.string.keep)) } })
   if (confirmAction.isNotEmpty()) AlertDialog(onDismissRequest = { confirmAction = "" }, title = { Text(when(confirmAction) {
-   "share-local" -> Words.get(R.string.share_files); "download" -> Words.get(R.string.save_selected_files); "share" -> Words.get(R.string.save_and_share_files); "cache" -> Words.get(R.string.clear_cache)
+   "empty-tmp" -> Words.get(R.string.empty_tmp); "save-local" -> Words.get(R.string.save_to_phone); "share-local" -> Words.get(R.string.share_files); "download" -> Words.get(R.string.save_selected_files); "share" -> Words.get(R.string.save_and_share_files); "cache" -> Words.get(R.string.clear_cache)
    "ftp-selection", "ftp-downloads" -> Words.get(R.string.send_files_to_ftp); "logout" -> Words.get(R.string.sign_out_of_telegram); "delete" -> Words.get(R.string.delete_rule); else -> Words.get(R.string.confirm_change)
   }) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(when(confirmAction) {
-   "download", "share" -> (if (s.clearBeforeDownload) Words.get(R.string.files_previously_managed_by_tgfm_will_be) else Words.get(R.string.existing_copies_of_the_same_attachment_will)) + if (confirmAction == "share") Words.get(R.string.android_sharing_will_open_after_saving) else ""
-   "ftp-selection", "ftp-downloads" -> Words.get(R.string.ftp_overwrite_confirmation) + if (ftpKeep) Words.get(R.string.local_files_will_be_kept) else Words.get(R.string.local_copies_will_be_deleted_after_ftp)
-   "share-local" -> Words.get(R.string.keep_shared_archives_on_the_device_while)
+   "download", "save-local" -> Words.get(R.string.save_result)
+   "share", "share-local" -> Words.get(R.string.share_result)
+   "ftp-selection", "ftp-downloads" -> Words.get(R.string.ftp_overwrite_confirmation)
+   "empty-tmp" -> Words.get(R.string.empty_tmp_confirm)
    "cache" -> Words.get(R.string.deletes_temporary_tdlib_files_including_interrupted_transfers)
    "logout" -> Words.get(R.string.your_telegram_session_will_close_your_filters)
    else -> Words.get(R.string.your_changes_will_be_saved_and_automatic)
   })
-   if (confirmAction in setOf("share", "share-local", "ftp-selection", "ftp-downloads")) {
-    val hasArchive = if(confirmAction in setOf("share-local", "ftp-downloads")) vm.selectedDownloads().any { ArchiveNames.isArchive(it.originalName) }
+   if (confirmAction in setOf("share", "share-local")) Row(verticalAlignment = Alignment.CenterVertically) {
+    Checkbox(shareKeep, { shareKeep = it }); Text(Words.get(R.string.keep_on_device))
+   }
+   if (confirmAction in setOf("share", "share-local", "ftp-selection", "ftp-downloads", "download", "save-local")) {
+    val hasArchive = if(confirmAction in setOf("share-local", "ftp-downloads", "save-local")) vm.selectedDownloads().any { ArchiveNames.isArchive(it.originalName) }
      else s.attachments.any { it.key in s.selected && ArchiveNames.isArchive(it.name) }
     if(hasArchive) {
      Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(archiveContents, { archiveContents = it }); Text(Words.get(R.string.use_archive_contents)) }
@@ -594,15 +644,58 @@ import java.time.format.DateTimeFormatter
     OutlinedTextField(ftpPath, { ftpPath = it }, label = { Text(Words.get(R.string.subfolder_for_this_upload)) }, placeholder = { Text(Words.get(R.string.copies_november)) }, singleLine = true)
 
     Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(ftpKeep, { ftpKeep = it }); Text(Words.get(R.string.keep_on_device)) }
-    Text(if (ftpKeep) Words.get(R.string.archives_stay_on_the_device) else Words.get(R.string.one_file_at_a_time_after_a), style = MaterialTheme.typography.bodySmall)
+    Text(Words.get(R.string.share_result), style = MaterialTheme.typography.bodySmall)
     Text(Words.get(R.string.this_choice_applies_only_to_this_upload), style = MaterialTheme.typography.bodySmall)
    }
   } }, confirmButton = { TextButton(onClick = {
-   if (confirmAction in setOf("share", "share-local", "ftp-selection", "ftp-downloads")) vm.archiveMode(archiveContents)
-   when(confirmAction) { "share-local" -> onShare(null); "download" -> onDownload(false); "share" -> onSelectionShare(); "ftp-selection" -> onFtp(false, ftpKeep, ftpPath); "ftp-downloads" -> onFtp(true, ftpKeep, ftpPath); "cache" -> vm.clearCache(); "logout" -> vm.logout(); "delete" -> confirmJson?.let { vm.deleteRule(RuleJson.decode(JSONObject(it))) }; "rule" -> confirmJson?.let { vm.saveRule(RuleJson.decode(JSONObject(it))) } }
+   if (confirmAction in setOf("share", "share-local", "ftp-selection", "ftp-downloads", "download", "save-local")) vm.archiveMode(archiveContents)
+   when(confirmAction) { "empty-tmp" -> vm.clearTemporary(); "save-local" -> onLocalTransfer(false, true); "share-local" -> onLocalTransfer(true, shareKeep); "download" -> onDownload(false); "share" -> onSelectionShare(shareKeep); "ftp-selection" -> onFtp(false, ftpKeep, ftpPath); "ftp-downloads" -> onFtp(true, ftpKeep, ftpPath); "cache" -> vm.clearCache(); "logout" -> vm.logout(); "delete" -> confirmJson?.let { vm.deleteRule(RuleJson.decode(JSONObject(it))) }; "rule" -> confirmJson?.let { vm.saveRule(RuleJson.decode(JSONObject(it))) } }
    confirmAction = ""
   }, enabled = !s.busy) { Text(Words.get(R.string.confirm)) } }, dismissButton = { TextButton(onClick = { confirmAction = "" }) { Text(Words.get(R.string.cancel)) } })
  }
+}
+
+@Composable private fun SendMenu(enabled: Boolean, expanded: Boolean, expand: (Boolean) -> Unit, save: (() -> Unit)?, share: () -> Unit, ftp: () -> Unit) {
+ Box {
+  CommandButton(Words.get(R.string.send_files), enabled, Modifier.fillMaxWidth(.8f)) { expand(true) }
+  DropdownMenu(expanded, onDismissRequest = { expand(false) }) {
+   if (save != null) DropdownMenuItem(text = { Text(Words.get(R.string.save_to_phone)) }, onClick = { expand(false); save() })
+   DropdownMenuItem(text = { Text(Words.get(R.string.share_with_app)) }, onClick = { expand(false); share() })
+   DropdownMenuItem(text = { Text(Words.get(R.string.send_to_server)) }, onClick = { expand(false); ftp() })
+  }
+ }
+}
+
+@Composable private fun SimilarFilesDialog(file: Attachment, state: UiState, close: () -> Unit, save: (Rule) -> Unit) {
+ val channel = state.channel ?: return
+ var words by rememberSaveable(file.key) { mutableStateOf(FilterEditing.nameOnly(file.name)) }
+ val ext = file.extension
+ var sameType by rememberSaveable(file.key) { mutableStateOf(ext.isNotEmpty()) }
+ val rule = remember(words, sameType, ext, channel.id) {
+  val text = words.trim()
+  Rule(title = listOf(text, if (sameType) ext.uppercase(Locale.ROOT) else "").filter { it.isNotBlank() }.joinToString(" "),
+   contains = text, extensions = if (sameType) setOf(ext) else emptySet(), channelId = channel.id)
+ }
+ val valid = FilterEngine.validate(rule) == null
+ val matches = remember(rule, state.attachments, state.activeRules) {
+  val combined = state.activeRules + rule
+  state.attachments.filter { valid && FilterEngine.classify(it, listOf(rule)) == Match.CERTAIN && FilterEngine.classify(it, combined) == Match.CERTAIN }
+ }
+ AlertDialog(onDismissRequest = close, title = { Text(Words.get(R.string.select_similar)) }, text = {
+  LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+   item { Text(Words.get(R.string.auto_for_channel, channel.title)) }
+   item { OutlinedTextField(words, { words = it }, singleLine = true, label = { Text(Words.get(R.string.name_contains_words)) }) }
+   if (ext.isNotEmpty()) item {
+    Row(Modifier.fillMaxWidth().toggleable(value = sameType, onValueChange = { sameType = it }), verticalAlignment = Alignment.CenterVertically) {
+     Checkbox(sameType, null)
+     Text(Words.get(R.string.only_file_type, ext.uppercase(Locale.ROOT)))
+    }
+   }
+   item { Text(Words.count(R.plurals.files_that_would_be_selected, matches.size)) }
+   items(matches, key = { it.key }) { Text(it.name, style = MaterialTheme.typography.bodySmall) }
+  }
+ }, confirmButton = { TextButton(enabled = valid && !state.busy, onClick = { save(rule) }) { Text(Words.get(R.string.save_rule)) } },
+ dismissButton = { TextButton(onClick = close) { Text(Words.get(R.string.close)) } })
 }
 
 @Composable private fun Heading(title: String, subtitle: String) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
@@ -636,14 +729,14 @@ private fun ruleSummary(r: Rule) = listOfNotNull(r.template.takeIf { it.isNotBla
    }
    OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.rule_name)) }, singleLine = true)
    Row(verticalAlignment = Alignment.CenterVertically) { Switch(exclude, { exclude = it }); Text(if (exclude) Words.get(R.string.explicit_exclusion) else Words.get(R.string.inclusion)) }
+   OutlinedTextField(contains, { contains = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.text_in_filename)) })
+   OutlinedTextField(extensions, { extensions = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.extensions_empty_all)) }, placeholder = { Text("pdf, zip, epub") })
+   ExpandableInfo(Words.get(R.string.advanced_rules)) {
    OutlinedTextField(if (template.contains("{data}")) template.substringBefore("{data}") else "", { prefix ->
     template = FilterEditing.withDateRoot(template, prefix, draft.extensions)
    }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.exact_prefix_before_date)) }, placeholder = { Text("La_Gente_") }, supportingText = { Text(Words.get(R.string.include_the_final_separator_for_example_la)) })
    OutlinedTextField(template, { template = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.filename_pattern_without_extension)) }, placeholder = { Text("pino_binio_{data}") })
    Text(Words.get(R.string.la_gente_data_matches_that_exact_name), style = MaterialTheme.typography.labelSmall)
-   ExpandableInfo(Words.get(R.string.more_criteria_format_and_contents)) {
-   OutlinedTextField(contains, { contains = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.text_in_filename)) })
-   OutlinedTextField(extensions, { extensions = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.extensions_empty_all)) }, placeholder = { Text("pdf, zip, epub") })
    OutlinedTextField(mime, { mime = it }, modifier = Modifier.fillMaxWidth(), label = { Text(Words.get(R.string.mime_type_optional)) }, placeholder = { Text("application/pdf") })
    Text(Words.get(R.string.telegram_category_independent_of_extension), style = MaterialTheme.typography.labelMedium)
    Column { (listOf("" to Words.get(R.string.any)) + Category.entries.map { it.name to it.label }).forEach { (value, label) ->
@@ -746,7 +839,8 @@ private fun ruleSummary(r: Rule) = listOfNotNull(r.template.takeIf { it.isNotBla
  var period by rememberSaveable(channel.id) { mutableStateOf(channel.profile.initialPeriod) }
  var contents by rememberSaveable(channel.id) { mutableStateOf(channel.profile.archiveContents) }
  var cache by rememberSaveable(channel.id) { mutableStateOf(channel.profile.cacheAttachments) }
- val draft = ChannelProfile(covers, period, contents, cache)
+ var includeCovers by rememberSaveable(channel.id) { mutableStateOf(channel.profile.includeCovers) }
+ val draft = ChannelProfile(covers, period, contents, cache, includeCovers)
  val state by vm.state.collectAsStateWithLifecycle()
  val options by produceState<Pair<Boolean, PostPeriod>?>(null, channel.id, state.busy, state.auth) {
   if (!state.busy) {
@@ -780,6 +874,10 @@ private fun ruleSummary(r: Rule) = listOfNotNull(r.template.takeIf { it.isNotBla
     verticalAlignment = Alignment.CenterVertically) {
     Text(Words.get(R.string.channel_covers), Modifier.weight(1f))
     Switch(covers, onCheckedChange = null)
+   }
+   if (covers) Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(Words.get(R.string.include_cover_files), Modifier.weight(1f))
+    Switch(includeCovers, { includeCovers = it })
    }
    ProfileChoice(Words.get(R.string.initial_period), period.label) { close ->
     listOf(PostPeriodMode.TODAY, PostPeriodMode.WEEK, PostPeriodMode.ALL).forEach { option ->

@@ -26,7 +26,8 @@ data class ChannelProfile(
  val covers: Boolean = false,
  val initialPeriod: PostPeriodMode = PostPeriodMode.TODAY,
  val archiveContents: Boolean? = null,
- val cacheAttachments: Boolean = false
+ val cacheAttachments: Boolean = false,
+ val includeCovers: Boolean = false
 ) {
  fun useArchiveContents(general: Boolean) = archiveContents ?: general
 }

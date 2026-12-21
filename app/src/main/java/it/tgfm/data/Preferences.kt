@@ -27,8 +27,11 @@ class Preferences(context: Context, private val dataStore: androidx.datastore.co
  private val rulesKey = stringPreferencesKey("rules")
  private val channelKey = stringPreferencesKey("channel")
  private val favoritesKey = stringPreferencesKey("favorite_channels")
- private val clearDownloadsKey = booleanPreferencesKey("clear_before_download")
- val clearBeforeDownload = dataStore.data.map { it[clearDownloadsKey] ?: false }
+ private val clearDownloadsKey = booleanPreferencesKey("clean_transfer_tmp")
+ private val limitKey = androidx.datastore.preferences.core.longPreferencesKey("transfer_limit_mib")
+ val tempLimit = dataStore.data.map { it[limitKey] ?: 0L }
+ suspend fun saveTempLimit(value: Long) { dataStore.edit { it[limitKey] = value } }
+ val clearBeforeDownload = dataStore.data.map { it[clearDownloadsKey] ?: true }
  suspend fun saveClearBeforeDownload(value: Boolean) { dataStore.edit { it[clearDownloadsKey] = value } }
  private val showAllKey = booleanPreferencesKey("show_all")
  private val attachmentViewKey = stringPreferencesKey("attachment_view")
@@ -53,10 +56,10 @@ class Preferences(context: Context, private val dataStore: androidx.datastore.co
   val period = listOf(PostPeriodMode.TODAY, PostPeriodMode.WEEK, PostPeriodMode.ALL)
    .firstOrNull { it.name == json.optString("initial_period") } ?: PostPeriodMode.TODAY
   val archive = if (json.isNull("archive_contents")) null else json.getBoolean("archive_contents")
-  return Channel(json.getLong("id"), json.getString("title"), ChannelProfile(json.optBoolean("covers"), period, archive, json.optBoolean("cache_attachments")))
+  return Channel(json.getLong("id"), json.getString("title"), ChannelProfile(json.optBoolean("covers"), period, archive, json.optBoolean("cache_attachments"), json.optBoolean("include_covers")))
  }
  private fun favoriteJson(channel: Channel) = channelJson(channel)
-  .put("covers", channel.profile.covers).put("initial_period", channel.profile.initialPeriod.name)
+  .put("include_covers", channel.profile.includeCovers).put("covers", channel.profile.covers).put("initial_period", channel.profile.initialPeriod.name)
   .put("archive_contents", channel.profile.archiveContents).put("cache_attachments", channel.profile.cacheAttachments)
  suspend fun saveProfile(id: Long, profile: ChannelProfile) = editConfiguration { config ->
   config.copy(favorites = config.favorites.map { if (it.id == id) it.copy(profile = profile) else it })

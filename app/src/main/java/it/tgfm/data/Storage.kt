@@ -13,7 +13,7 @@ import java.io.File
 class Storage(private val context: Context) {
  val folder = WorkFolder(context)
  val root: File get() = folder.root
- val ready: File get() = root
+ val temporary get() = folder.temporary
  private val reservations = mutableMapOf<String, String>()
  private val index = AtomicFile(File(context.filesDir, "external-download-index.json"))
  private fun read(file: AtomicFile) = if (file.baseFile.exists()) JSONArray(String(file.readFully(), Charsets.UTF_8)) else JSONArray()
@@ -21,47 +21,51 @@ class Storage(private val context: Context) {
   val out = file.startWrite()
   try { out.write(array.toString().toByteArray()); file.finishWrite(out) } catch (e: Exception) { file.failWrite(out); throw e }
  }
- @Synchronized fun list(): List<Downloaded> {
+ @Synchronized fun list(directory: File = root): List<Downloaded> {
   val entries = read(index)
   val metadata = (0 until entries.length()).map { entries.getJSONObject(it) }.associateBy { it.getString("path") }
-  return ready.listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") && it.canonicalFile.parentFile == ready.canonicalFile }.sortedBy { it.name }.map { f ->
+  return directory.listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") && folder.isPublicFile(it) }.sortedBy { it.name }.map { f ->
    val j = metadata[f.absolutePath]
    Downloaded(f.absolutePath, j?.optString("name") ?: f.name, j?.optString("mime") ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()).orEmpty(), f.length(), j?.optString("key").orEmpty())
   }
  }
- private fun persist(files: List<Downloaded>) {
+ private fun persist(files: List<Downloaded>, directory: File) {
   val old = read(index)
-  val otherFolders = (0 until old.length()).map { old.getJSONObject(it) }.filter { File(it.getString("path")).parentFile?.canonicalFile != ready.canonicalFile }
+  val otherFolders = (0 until old.length()).map { old.getJSONObject(it) }.filter { File(it.getString("path")).parentFile?.canonicalFile != directory.canonicalFile }
   val current = files.filter { it.sourceKey.isNotBlank() }.map { JSONObject().put("path", it.path).put("name", it.originalName).put("mime", it.mime).put("key", it.sourceKey) }
   write(index, JSONArray(otherFolders + current))
  }
- @Synchronized fun clearDownloads() {
+ @Synchronized fun clearTemporary() {
   folder.requireReady()
-  val entries = read(index)
-  val managed = (0 until entries.length()).map { entries.getJSONObject(it).getString("path") }.toSet()
-  delete(list().filter { it.path in managed })
+  temporary.listFiles()?.forEach(::deleteTree) ?: error(Words.get(R.string.folder_unavailable))
+  persist(emptyList(), temporary)
  }
- @Synchronized fun prepareDownloads(clearPrevious: Boolean) {
+ @Synchronized fun prepareDownloads() {
   folder.requireReady()
   reservations.clear()
-  if (clearPrevious) clearDownloads()
  }
  @Synchronized fun beginArchiveDownload(a: Attachment, localName: String): DownloadTarget {
-  val target = File(ready, localName)
-  check(!target.exists()) { Words.get(R.string.name_already_in_use_choose_another_name) }
+  val target = File(temporary, localName)
+  check(target.canonicalFile.parentFile == temporary.canonicalFile && !target.exists() && target.path !in reservations.values) { Words.get(R.string.name_already_in_use_choose_another_name) }
   reservations[a.key] = target.absolutePath
   return DownloadTarget(a, target.absolutePath)
  }
- /** Reserve a unique destination and discard its previous contents BEFORE network I/O. */
  @Synchronized fun beginDownload(a: Attachment): DownloadTarget {
-  val previous = list().filter { it.originalName == a.name && it.path !in reservations.filterKeys { key -> key != a.key }.values }
-   .sortedByDescending { a.matchesSource(it.sourceKey) }.firstOrNull()
-  val target = reservations[a.key]?.let(::File) ?: previous?.let { File(it.path) }
-   ?: File(ready, FileNames.unique(a.name) { name -> File(ready, name).let { it.exists() || it.absolutePath in reservations.values } })
-  check(!target.exists() || target.delete()) { Words.get(R.string.could_not_overwrite, a.name) }
-  persist(list().filterNot { it.path == target.absolutePath })
-  reservations[a.key] = target.absolutePath
-  return DownloadTarget(a, target.absolutePath)
+  val name = FileNames.unique(a.name) { File(temporary, it).let { f -> f.exists() || f.path in reservations.values } }
+  return beginArchiveDownload(a, name)
+ }
+ @Synchronized fun keep(file: Downloaded, requestedName: String? = null): Downloaded {
+  val source = File(file.path)
+  check(folder.isPublicFile(source)) { Words.get(R.string.file_unavailable, file.originalName) }
+  if (source.parentFile == root) return file
+  val name = requestedName ?: FileNames.unique(source.name) { File(root, it).exists() }
+  val target = File(root, name)
+  check(!target.exists()) { Words.get(R.string.name_already_in_use_choose_another_name) }
+  java.nio.file.Files.move(source.toPath(), target.toPath())
+  val saved = file.copy(path = target.path)
+  persist(list().filterNot { it.path == saved.path } + saved, root)
+  persist(list(temporary), temporary)
+  return saved
  }
  @Synchronized fun finishDownload(source: File, target: DownloadTarget): Downloaded {
   check(source.canonicalPath.startsWith(File(folder.cache, "tdlib").canonicalPath + File.separator)) { Words.get(R.string.unexpected_tdlib_path) }
@@ -73,18 +77,19 @@ class Storage(private val context: Context) {
   java.nio.file.Files.move(source.toPath(), destination.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
   val a = target.attachment
   val file = Downloaded(destination.absolutePath, a.name, a.mime, destination.length(), a.key)
-  persist(list().filterNot { it.path == file.path } + file)
+  persist(list(temporary).filterNot { it.path == file.path } + file, temporary)
   return file
  }
  @Synchronized fun delete(files: List<Downloaded>) {
   files.forEach { file ->
    val f = File(file.path)
-   check(f.canonicalFile.parentFile == ready.canonicalFile && !f.name.startsWith(".")) { Words.get(R.string.file_outside_the_working_folder) }
+   check(folder.isPublicFile(f)) { Words.get(R.string.file_outside_the_working_folder) }
    check(!f.exists() || f.delete()) { Words.get(R.string.could_not_delete, file.originalName) }
   }
-  persist(list())
+  persist(list(), root)
+  persist(list(temporary), temporary)
  }
- @Synchronized fun existing(a: Attachment): Downloaded? = list().firstOrNull { a.matchesSource(it.sourceKey) && (a.size <= 0 || it.size == a.size) }
+ @Synchronized fun existing(a: Attachment): Downloaded? = (list() + list(temporary)).firstOrNull { a.matchesSource(it.sourceKey) && (a.size <= 0 || it.size == a.size) }
  fun clearCache() { deleteTree(folder.cache); folder.requireReady() }
  private fun deleteTree(file: File) {
   if (!file.exists()) return

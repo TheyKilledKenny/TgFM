@@ -245,7 +245,7 @@
     <string name="telegram_needs_access_to_external_storage_on">"Telegram needs access to external storage. On Android 11 and later, go to Settings → Apps → Special app access → All files access → TgFM. This setting is separate from regular app permissions."</string>
     <string name="choose_folder">"Choose folder"</string>
     <string name="new_files_and_the_cache_will_be">"New files and the cache will be saved here. Changing folders leaves files in the previous folder untouched."</string>
-    <string name="clear_previous_downloads">"Clear previous downloads"</string>
+    <string name="clear_previous_downloads">"Clean temporary files automatically"</string>
     <string name="save_and_share_first_delete_files_managed">"Save and Share first delete files managed by TgFM in the current folder. FTP leaves the folder contents in place."</string>
     <string name="files_already_saved_for_the_same_attachment">"Files already saved for the same attachment are reused. Other files with the same name are overwritten when downloading starts. The previous copy is lost if the download fails."</string>
     <string name="share_and_send_archive_contents">"Share and send archive contents"</string>
@@ -478,4 +478,34 @@
     <string name="no_attachments_in_period">"No attachments in this period."</string>
     <string name="period_partially_read">"Period partly read."</string>
     <string name="period_not_read">"Period not read yet."</string>
+    <string name="select_similar">Select similar files…</string>
+    <string name="auto_for_channel">In %1$s, automatically select files with these words in their name.</string>
+    <string name="name_contains_words">Text in filename</string>
+    <string name="only_file_type">Only %1$s files</string>
+    <string name="save_rule">Save rule</string>
+    <string name="choose_channel">"Choose a channel"</string>
+    <string name="load_channels">"Load channels and groups"</string>
+    <string name="update_list">"Update"</string>
+    <string name="load_files">"Load files"</string>
+    <string name="temp_exceeded">"Exceed the temporary folder limit?"</string>
+    <string name="temp_policy_help">"Clears temporary files before each transfer, except when they are needed for that operation. With automatic cleanup off, you can set a limit."</string>
+    <string name="temp_limit">"Temporary folder limit in MiB (0 = unlimited)"</string>
+    <string name="empty_tmp">"Empty temporary folder"</string>
+    <string name="temp_area">"Temporary"</string>
+    <string name="saved_area">"Saved"</string>
+    <string name="include_cover_files">"Include cover files when saving, sharing or sending via FTP"</string>
+    <string name="save_to_phone">"Save to phone"</string>
+    <string name="save_result">"Save the selected files in Saved."</string>
+    <string name="share_result">"Enable Keep on device to save a copy. Other downloads stay in Temporary."</string>
+    <string name="empty_tmp_confirm">"Delete everything in Temporary, including files used by a previous share?"</string>
+    <string name="send_files">"Send…"</string>
+    <string name="share_with_app">"Share with an app"</string>
+    <string name="send_to_server">"Send to FTP server"</string>
+    <string name="temp_unknown">"at least %1$s (some sizes are unknown)"</string>
+    <string name="temp_capacity">"Free on device: %1$s. Download requires: %2$s. Temporary files to keep: %3$s. Limit: %4$s."</string>
+    <string name="cover_unavailable">"The cover for %1$s is unavailable. Update the channel or turn off including covers in channel settings."</string>
+    <string name="automatic_selection">"Automatic selection"</string>
+    <string name="channel_settings">"Channel settings"</string>
+    <string name="advanced_rules">"Advanced criteria"</string>
+    <string name="load_new_period">"Load the files to see the new dates."</string>
 </resources>

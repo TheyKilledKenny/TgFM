@@ -100,16 +100,16 @@ Il menu segue questo ordine:
 | **Filtri** | Assegnare regole ai preferiti, modificarle con azioni a icone e configurarle da esempi ricercabili |
 | **Configura** | Gestire accesso, canali preferiti, cartella di lavoro, cache, FTP e politica sui download |
 
-All'avvio, l'app apre Selezione quando sessione e canale preferito sono pronti; altrimenti apre Configura. Una riconnessione temporanea di Telegram, anche dopo il ritorno dal background, non blocca Selezione: è possibile consultare i metadati già letti mentre la connessione viene ripristinata. Sessione non valida o assenza del canale attivo richiedono Configura. Download e Filtri restano accessibili manualmente per le funzioni locali.
+Con una sessione autorizzata, Selezione permette di scegliere un canale e caricarne i file.
 
 Flusso abituale:
 
-1. In **Selezione**, toccare il nome o l’immagine del canale per scegliere un preferito. Scegliere il periodo in **Post**. Con la cache attiva compaiono subito gli allegati già memorizzati. Premere **Leggi** per recuperare quelli mancanti. La ricerca per nome mantiene selezionati anche i file nascosti.
+1. In **Selezione**, toccare il nome o l’immagine del canale per scegliere un preferito. Scegliere il periodo in **Post**. Con la cache attiva compaiono subito gli allegati già memorizzati. Premere **Carica i file** o **Aggiorna** per recuperare quelli mancanti. La ricerca per nome mantiene selezionati anche i file nascosti.
 2. Verificare i risultati, scegliendo **Mostra → Solo selezionati**, **Selezionati e affini** oppure **Tutti i file**. I selezionati sono sempre in alto, anche se selezionati manualmente; Affini indica le corrispondenze Possibili. La vista scelta viene conservata.
-3. Modificare le checkbox e premere **Salva**, **Condividi** oppure **Salva su FTP**.
+3. Seleziona i file e premi **Invia…** per scegliere la destinazione.
 4. In Download sono disponibili i file completi della cartella di lavoro: condivisione, FTP, apertura ed eliminazione.
 
-**Seleziona tutti** e **Deseleziona tutti** agiscono su tutti gli allegati selezionabili letti del canale, anche quando ricerca e vista ne nascondono alcuni. In Download agiscono sull'intero elenco locale. I pulsanti Salva, Condividi e Salva su FTP usano l'intera selezione, non soltanto le righe visibili.
+**Seleziona tutti** e **Deseleziona tutti** agiscono su tutti gli allegati selezionabili letti del canale, anche quando ricerca e vista ne nascondono alcuni. In Download agiscono sull'intero elenco locale. Il menu Invia usa l’intera selezione.
 
 ### Periodo di pubblicazione e annullamento della lettura
 
@@ -140,6 +140,8 @@ In **Configura → Canali preferiti**, toccare la rotella accanto al canale o al
 
 ## Gruppi filtri e copertine
 
+Nel profilo del canale puoi includere nei trasferimenti i file delle copertine associate agli allegati selezionati.
+
 In **Filtri**, toccare l’intestazione di un canale per comprimere o espandere le sue regole. Restano visibili il totale e il numero di regole attive. **Comprimi tutti / Espandi tutti** agisce su tutti i gruppi; comprimere un gruppo non disattiva i filtri. Lo stato aperto/chiuso resta al cambio sezione e alla ricreazione della schermata.
 
 In **Configura → Canali preferiti**, apri le impostazioni accanto al preferito e attiva **Foto di copertina**. Il post immediatamente precedente può fornire una copertina per un documento, un audio o un video. Foto, sticker, animazioni Telegram e documenti GIF o WebP possono fornire un’anteprima fissa. Per un archivio multipart vale la copertina prima della prima parte pubblicata. Un messaggio intermedio interrompe l’associazione. Per riconoscere i nuovi tipi di copertina in un periodo già in cache con una versione precedente, scegli **Aggiorna da Telegram**.
@@ -154,11 +156,13 @@ In **Configura → Canali preferiti**, toccare la foto del canale per aggiungerl
 
 Ogni regola nuova o modificata deve essere assegnata a un preferito nell'editor. Le proposte da esempi sono assegnate al canale dal quale sono stati letti gli allegati. Regole uguali su canali diversi rimangono distinte.
 
-Rimuovere un preferito cancella anche la sua cache dell’elenco allegati e i filtri associati. Se ci sono filtri, compare una sola conferma con il loro numero; annullandola non cambia nulla. Senza filtri associati la rimozione è immediata. I file già scaricati non vengono eliminati. Se si rimuove il canale attivo viene scelto il primo preferito rimasto; senza preferiti si apre Configura.
+Rimuovere un preferito cancella anche la sua cache dell’elenco allegati e i filtri associati. Se ci sono filtri, compare una sola conferma con il loro numero; annullandola non cambia nulla. Senza filtri associati la rimozione è immediata. I file già scaricati non vengono eliminati. Se si rimuove il canale attivo viene scelto il primo preferito rimasto; senza preferiti puoi scegliere un canale in Selezione.
 
 La rotella accanto a ogni preferito apre il suo profilo. **Foto di copertina** è disattivata per impostazione iniziale. Attivarla per usare la foto pubblicata prima dell’allegato. **Periodo iniziale** propone Oggi, Ultimi 7 giorni o Tutti i file. **Invio archivi** permette di seguire la scelta generale oppure di proporre sempre l’archivio originale o il contenuto. La conferma di invio permette di cambiare la scelta per quella sola operazione.
 
 ## Configurazione dei filtri
+
+Apri i dettagli di un allegato e scegli **Seleziona file simili…** per creare una regola per il suo canale. Modifica il testo da cercare o cancellalo per selezionare solo in base all’estensione. Verifica i nomi corrispondenti prima di salvare la regola.
 
 ### Il modello riguarda il nome, non il formato
 
@@ -245,22 +249,13 @@ Filtri e file della cartella esterna sono separati dalla sessione Telegram. Conf
 
 Cambiare cartella chiude e riapre TDLib, senza spostare o eliminare i file della precedente cartella esterna. La cache può essere eliminata esplicitamente con **Svuota cache temporanea**, a trasferimenti fermi; non elimina i file definitivi.
 
-In **Configura → File e cartella**, **Cancella i download precedenti** riguarda Salva e Condividi dalla Selezione:
-
-| Impostazione | Comportamento |
-|---|---|
-| Disattivata - valore iniziale | Riutilizza l’allegato già salvato e riconosciuto; conserva gli altri file e sostituisce gli altri omonimi all’avvio del download |
-| Attivata | Elimina prima i file gestiti da TgFM nella cartella attuale; gli altri file e sottocartelle non vengono svuotati |
-
-FTP non applica questa pulizia generale. La sovrascrittura degli omonimi è distruttiva: un errore può far perdere il precedente. Non vengono conservati backup. I nomi sono sanitizzati; omonimi dello stesso batch ricevono nomi distinti. Un massimo di quattro download può procedere contemporaneamente, coordinando gli allegati con lo stesso file ID TDLib.
+**Pulisci automaticamente i file temporanei** è attiva inizialmente. Prima di un trasferimento TgFM può svuotare la propria sottocartella Temporanei. Se contiene file necessari all’operazione, li conserva. Disattiva la pulizia automatica per impostare una soglia in MiB. Il valore 0 indica nessun limite. TgFM chiede conferma per superare la soglia e controlla lo spazio libero sul dispositivo. **Svuota Temporanei** è disponibile anche manualmente.
 
 ## Condivisione e salvataggio
 
-**Salva**, nella pagina Selezione, scarica i file direttamente nella cartella di lavoro. **Condividi** esegue prima lo stesso salvataggio (riutilizzando i file già disponibili), quindi apre la condivisione Android. Se alcuni salvataggi falliscono, la condivisione non parte automaticamente: è possibile riprovare o condividere i completati dalla pagina Download.
+In **Selezione → Invia…**, scegli **Salva sul telefono**, **Condividi con un’app** o **Invia al server FTP**. I download completati passano in **Temporanei**. Salva li sposta in **Salvati**. Durante la condivisione puoi scegliere **Conserva sul dispositivo** per mantenerli in Salvati. Android concede all’app destinataria l’accesso in lettura. Lascia disponibili i temporanei finché l’app destinataria ha finito di leggerli.
 
-La condivisione usa `ACTION_SEND`/`ACTION_SEND_MULTIPLE`, URI `content://` e permessi temporanei di sola lettura. Le app destinatarie possono leggere i file selezionati o i singoli contenuti decompressi durante la lettura di un archivio salvato. Non crea una cartella di preparazione né una copia aggiuntiva; l’app destinataria può fare proprie copie e imporre limiti di dimensione, numero e formato. Il ritorno a TgFM non certifica l’invio al destinatario.
-
-In Download sono disponibili **Condividi**, **Salva su FTP**, l’occhio per aprire e i cestini per eliminare un file o la selezione. Le eliminazioni locali non modificano Telegram o il server FTP.
+In **Download**, passa tra **Salvati** e **Temporanei** per aprire, inviare o eliminare i file. Puoi salvare i file già presenti in Temporanei senza scaricarli di nuovo.
 
 ### Salva su FTP
 
@@ -268,26 +263,11 @@ In **Configura → Server FTP**, configurare host, porta, utente, password e car
 
 La conferma di ogni invio consente di cambiare **Conserva sul dispositivo** solo per quell’operazione, partendo dalla preferenza salvata. Il dialogo mostra la destinazione e permette una sottocartella relativa, per esempio `copie/novembre`, creata se il server lo consente. La cartella base configurata non cambia.
 
-| Conserva al termine | Comportamento |
-|---|---|
-| Spento - predefinito | Un file per volta. Dopo la conferma FTP viene eliminata la copia locale, anche se proveniva da Download |
-| Acceso | Il file rimane nella cartella di lavoro; fino a quattro trasferimenti contemporanei |
-
-Il comportamento di invio anticipato descritto sotto riguarda i file ordinari senza sottocartella specifica per l’invio. Gli archivi vengono scaricati completamente prima della lettura del contenuto; i gruppi sono elaborati uno alla volta, con download parallelo dei volumi. Non vengono create copie estratte su disco.
-
-Da Download si inviano i file esistenti. Da Selezione si riutilizza l’allegato già salvato quando disponibile; altrimenti parte il download TDLib e l’upload può cominciare prima che sia terminato. Un singolo flusso FTP `STOR` legge soltanto i byte contigui confermati da `getFileDownloadedPrefixSize`, aspettando quando non sono ancora disponibili. La dimensione apparente del file parziale non viene usata come indicazione dei byte scaricati. Il buffer di lettura/invio è da 256 KiB; non si caricano interi file in RAM.
-
-Il download resta **integrale sul dispositivo**: l’invio anticipato può sovrapporre ricezione e trasmissione, ma non riduce lo spazio necessario per il file completo. Con Conserva attivo serve spazio per tutti i nuovi file selezionati. Sono controllati lo spazio dichiarato disponibile e un margine di 16 MiB; altri processi possono comunque consumare spazio durante l’operazione.
-
-La copia locale viene eliminata soltanto dopo risposta finale positiva del server e verifica della dimensione, se il server supporta `SIZE`. Non basta aver scritto i byte nel socket. Non è prevista verifica hash remota universale. Un errore o annullamento conserva il file completo o il parziale nella cache; con Conserva disattivato la coda si arresta al primo errore per non accumulare altri file. La cache si elimina manualmente da Configura. Non ci sono riprese, recuperi o migrazioni automatici al riavvio.
-
-I nomi omonimi sul server sono sovrascritti direttamente. Un errore può lasciare un file remoto incompleto e perdere il vecchio omonimo; non vengono introdotti backup o nomi temporanei remoti. La velocità dipende da Telegram, server e rete; l’invio sovrapposto non garantisce un’accelerazione su ogni connessione.
+FTP legge il file locale completo. Con **Conserva sul dispositivo** gli elementi vengono conservati in Salvati dopo l’invio. Altrimenti quelli scaricati per il trasferimento restano in Temporanei e quelli già salvati restano disponibili. Il server può chiedere conferma per gli omonimi. Dopo un errore, la pulizia remota degli archivi o degli invii in sottocartella richiede conferma.
 
 ## Contenuto degli archivi
 
-Gli archivi multipart compaiono come una sola voce in Selezione e vengono raggruppati prima dei filtri sul nome. **Salva** conserva l’archivio originale e i suoi volumi. **Condividi** e **Salva su FTP** permettono di usare gli originali oppure tutti i file contenuti, senza creare copie estratte sul dispositivo. In Download, se gli archivi selezionati provengono da canali con scelte diverse, il dialogo propone l’impostazione generale.
-
-L’archivio deve rimanere disponibile mentre le app destinatarie ne leggono i contenuti. **Conserva** su FTP mantiene l’archivio originale; se disattivato, i volumi locali vengono eliminati soltanto dopo il successo dell’invio di tutto il contenuto. La conferma FTP consente una destinazione relativa come `copie/novembre`, senza cambiare la configurazione salvata. Dopo un errore nell’invio di un archivio, l’eventuale pulizia remota richiede conferma.
+In Selezione, i volumi di un archivio multiparte formano una voce unica. Per salvare, condividere o inviare puoi scegliere l’originale o il contenuto. Salvare il contenuto estrae i singoli file in Salvati con nomi liberi. Condivisione e FTP possono leggere le voci direttamente dagli archivi locali completi.
 
 Sono riconosciuti i nomi `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7z.NNN` e `.zip.NNN`. Gli archivi cifrati o non supportati possono essere inviati come originali. Il supporto effettivo dei formati dipende dai decoder inclusi.
 
@@ -295,7 +275,7 @@ Sono riconosciuti i nomi `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7z.NNN` e `.z
 
 - Un account Telegram e un canale attivo alla volta, scelto tra più preferiti. Non è presente una scansione simultanea di più canali.
 - La generazione da esempi generalizza le date nei nomi, ma non riconosce il formato come criterio comune. Per selezionare tutti i PDF è disponibile la regola manuale per estensione.
-- Anche con l’invio FTP anticipato, serve sul dispositivo lo spazio per l’intero file.
+- FTP richiede spazio locale per il file completo.
 - Sono supportate cartelle locali accessibili, non destinazioni cloud per la cache TDLib.
 - La distribuzione include soltanto ARM64; non è disponibile su store.
 

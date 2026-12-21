@@ -18,9 +18,9 @@ import java.io.File
 class ArchiveProvider : ContentProvider() {
  override fun onCreate() = true
  private fun sources(uri: Uri): List<File> {
-  val root = WorkFolder(requireNotNull(context)).root.canonicalFile
+  val folder = WorkFolder(requireNotNull(context))
   return uri.pathSegments.map { File(it).canonicalFile.also { file ->
-   require(file.parentFile == root && !file.name.startsWith('.') && file.isFile) { Words.get(R.string.archive_unavailable_in_the_working_folder) }
+   require(folder.isPublicFile(file)) { Words.get(R.string.archive_unavailable_in_the_working_folder) }
   } }.also { require(it.isNotEmpty()) }
  }
  private fun entry(uri: Uri) = ArchiveReader(sources(uri)).use { it.seekEntry(requireNotNull(uri.getQueryParameter("entry")).toInt()) }
