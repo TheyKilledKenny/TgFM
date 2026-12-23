@@ -42,24 +42,34 @@ class TelegramReader(private val send: suspend (JSONObject) -> JSONObject) {
     "offset" to 0, "limit" to 100, "only_local" to false)).getJSONArray("messages")
    return (0 until array.length()).map(array::getJSONObject)
   }
-  suspend fun atDate(date: Long): List<JSONObject> = try {
-   listOf(send(request("getChatMessageByDate", "chat_id" to chatId, "date" to date)))
-  } catch (e: TelegramException) { if (e.code == 404) emptyList() else throw e }
+  suspend fun olderThan(cursor: Long): List<JSONObject> {
+   val page = history(cursor)
+   if (page.size != 1 || page.first().getLong("id") != cursor) return page
+   return history(((cursor - 1) shr 20 shl 20).coerceAtLeast(1))
+  }
+  suspend fun atDate(date: Long): List<JSONObject> {
+   val anchor = try { send(request("getChatMessageByDate", "chat_id" to chatId, "date" to date)) }
+    catch (e: TelegramException) { if (e.code == 404) return emptyList() else throw e }
+   val id = anchor.getLong("id")
+   val located = history(id)
+   if (located.isNotEmpty()) return located
+   var page = history(0)
+   while (page.isNotEmpty() && page.last().getLong("date") > date) {
+    val cursor = page.last().getLong("id")
+    page = olderThan(cursor)
+    check(page.isEmpty() || page.last().getLong("id") < cursor) { it.tgfm.Words.get(it.tgfm.R.string.cache_partial) }
+   }
+   return page
+  }
   while (upper > span.start) {
    currentCoroutineContext().ensureActive()
-   var messages = when {
-    upper.id != 0L -> history(upper.id)
+   val messages = when {
+    upper.id != 0L -> olderThan(upper.id)
     fromHead && upper == span.end -> {
      val latest = history(0)
      if (latest.isNotEmpty() && latest.last().getLong("date") >= upper.date) atDate(upper.date - 1) else latest
     }
     else -> atDate(upper.date - 1)
-   }
-   if (upper.id != 0L && messages.size == 1 && messages.first().getLong("id") == upper.id) {
-    // TDLib may repeat just the inclusive cursor. Probe the preceding server ID;
-    // an empty reply, rather than the repeated cursor, establishes end of history.
-    val preceding = ((upper.id - 1) shr 20 shl 20).coerceAtLeast(1)
-    messages = history(preceding)
    }
    val older = messages.filter { HistoryPoint(it.getLong("date"), it.getLong("id")) < upper }
    check(messages.isEmpty() || older.isNotEmpty()) { it.tgfm.Words.get(it.tgfm.R.string.cache_partial) }

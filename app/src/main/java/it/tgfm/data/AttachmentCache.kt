@@ -124,12 +124,24 @@ class AttachmentCache(private val context: Context, account: Long, private val c
   }
   return changed
  }
+ fun updateContent(id: Long, content: JSONObject): Boolean {
+  val args = arrayOf(id.toString())
+  val date = readableDatabase.rawQuery("SELECT date FROM posts WHERE id=?", args).use { cursor ->
+   if (!cursor.moveToFirst()) return false
+   cursor.getLong(0)
+  }
+  val post = CachedPost.from(JSONObject().put("id", id).put("chat_id", chat).put("date", date).put("content", content)).encode()
+  return writableDatabase.compileStatement("UPDATE posts SET metadata=? WHERE id=? AND metadata<>?").use {
+   it.bindString(1, post); it.bindLong(2, id); it.bindString(3, post)
+   it.executeUpdateDelete() > 0
+  }
+ }
  fun correctMessage(id: Long, current: CachedPost?) {
   if (current == null) writableDatabase.delete("posts", "id=?", arrayOf(id.toString()))
   else writableDatabase.execSQL("UPDATE posts SET metadata=? WHERE id=?", arrayOf<Any>(current.encode(), id))
  }
  /** Replace only the part actually traversed, in the same transaction as its checkpoint. */
- fun accept(span: HistoryRange, page: List<CachedPost>) = transaction {
+ fun accept(span: HistoryRange, page: List<CachedPost>, checkpoint: HistoryPoint = span.end) = transaction {
   val db = writableDatabase
   db.delete("posts", within, span.args())
   db.compileStatement("INSERT OR REPLACE INTO posts(date,id,metadata) VALUES(?,?,?)").use { insert ->
@@ -139,7 +151,8 @@ class AttachmentCache(private val context: Context, account: Long, private val c
     insert.executeInsert()
    }
   }
-  storeRanges("read", mergeHistory(covered() + span))
+  require(checkpoint <= span.end)
+  if (span.start < checkpoint) storeRanges("read", mergeHistory(covered() + HistoryRange(span.start, checkpoint)))
   storeRanges("refresh", ranges("refresh").flatMap { it.minus(span) })
  }
 }

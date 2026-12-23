@@ -9,7 +9,7 @@ enum class AppTab(private val labelId: Int, val symbol: String) {
 }
 object NavigationPolicy {
  // Transport reconnects after backgrounding must not gate access to cached selection.
- fun canSelect(auth: String, channel: Channel?): Boolean = auth == "authorizationStateReady" && channel != null
+ fun canSelect(auth: String, channel: Channel?): Boolean = auth == "authorizationStateReady"
  fun requested(tab: Int, auth: String, channel: Channel?): Int =
   if (tab == AppTab.SELECTION.ordinal && !canSelect(auth, channel)) AppTab.SETTINGS.ordinal else tab
  fun prerequisitesChanged(tab: Int, auth: String, channel: Channel?): Int =

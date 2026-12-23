@@ -23,6 +23,8 @@ data class PostPeriod(
  val first: LocalDate = LocalDate.now(),
  val last: LocalDate = first
 ) {
+ fun withFirst(day: LocalDate) = copy(first = day, last = if (mode == PostPeriodMode.RANGE) maxOf(day, last) else day)
+ fun withLast(day: LocalDate) = copy(first = minOf(first, day), last = day)
  fun description(today: LocalDate = LocalDate.now()): String {
   val format = DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT).withLocale(Words.locale)
   return when (mode) {

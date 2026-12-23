@@ -33,11 +33,12 @@ data class UiState(
  val attachments: List<Attachment> = emptyList(), val selected: Set<String> = emptySet(), val attachmentView: AttachmentView = AttachmentView.ALL, val clearBeforeDownload: Boolean = false,
  val postPeriod: PostPeriod = PostPeriod(), val scannedPeriod: Pair<PostPeriod, java.time.LocalDate>? = null, val scanComplete: Boolean = false, val cachedListing: Boolean = false,
  val previewPending: Boolean = false, val restoreReadPeriod: Boolean = false,
+ val temporaryView: Boolean = false, val tempLimit: Long = 0, val spacePrompt: String? = null,
  val downloads: List<Downloaded> = emptyList(), val downloadedSelection: Set<String> = emptySet(),
  val busy: Boolean = false, val progress: String = "", val fraction: Float? = null,
  val message: String = "", val failures: List<String> = emptyList(), val retry: List<Attachment> = emptyList(),
  val activeDownloads: Map<Int, DownloadProgress> = emptyMap(),
- val workPath: String = "", val fileAccess: Boolean = false, val ftp: FtpSettings = FtpSettings(),
+ val workPath: String = "", val tempPath: String = "", val fileAccess: Boolean = false, val ftp: FtpSettings = FtpSettings(),
  val showCovers: Boolean = false,
  val archiveContents: Boolean = false, val archiveDefault: Boolean = false,
  val ftpOverwrite: FtpOverwritePrompt? = null, val archiveRename: String? = null, val remoteCleanup: List<String> = emptyList(),
@@ -150,15 +151,15 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   viewModelScope.launch { tg.connection.collect { connection -> _state.update { it.copy(connection = connection) } } }
   viewModelScope.launch { tg.errors.collect { error -> notify(error); if (_state.value.auth != "authorizationStateReady") _state.update { it.copy(loginError = error) } } }
   viewModelScope.launch(Dispatchers.IO) {
-   tg.deletedPosts.collect { deletion ->
+   tg.messageChanges.collect { change ->
     try {
      previewLock.withLock {
-      if (_state.value.favorites.none { it.id == deletion.chat && it.profile.cacheAttachments }) return@withLock
-      val account = tg.accountFor(deletion) ?: return@withLock
-      val changed = AttachmentCache(app, account, deletion.chat).use { it.hasHistory() && it.deleteMessages(deletion.ids) }
-      if (changed && tg.isCurrent(deletion)) _state.update { s ->
-       s.copy(previewPending = s.previewPending || (s.channel?.id == deletion.chat && s.channel.profile.cacheAttachments),
-        retry = s.retry.filterNot { it.chatId == deletion.chat && it.messageId in deletion.ids })
+      if (_state.value.favorites.none { it.id == change.chat && it.profile.cacheAttachments }) return@withLock
+      val account = tg.accountFor(change) ?: return@withLock
+      val changed = AttachmentCache(app, account, change.chat).use { cache -> cache.hasHistory() && (change.content?.let { cache.updateContent(change.ids.single(), it) } ?: cache.deleteMessages(change.ids)) }
+      if (changed && tg.isCurrent(change)) _state.update { s ->
+       s.copy(previewPending = s.previewPending || (s.channel?.id == change.chat && s.channel.profile.cacheAttachments),
+        retry = s.retry.filterNot { it.chatId == change.chat && it.messageId in change.ids })
       }
      }
     } catch (e: CancellationException) { currentCoroutineContext().ensureActive() }
@@ -179,8 +180,9 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    val databaseKey = savedDatabaseKey()
    val initialConfig = app.preferences.configuration.first()
    val clearPrevious = app.preferences.clearBeforeDownload.first()
+   val limit = app.preferences.tempLimit.first()
    applyConfiguration(initialConfig)
-   _state.update { it.copy(clearBeforeDownload = clearPrevious) }
+   _state.update { it.copy(clearBeforeDownload = clearPrevious, tempLimit = limit) }
    updateStorageState()
    try { _state.update { it.copy(ftp = app.vault.loadFtp()) } }
    catch (_: Exception) { notify(Words.get(R.string.could_not_read_ftp_settings_set_up)) }
@@ -296,6 +298,10 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   _state.update { it.copy(channels = channels) }; app.preferences.updateFavoriteTitles(channels)
   if (channels.isEmpty()) notify(Words.get(R.string.no_accessible_channels_or_groups_join_one))
  }
+ fun openChannel(channel: Channel) = launchOperation(Words.get(R.string.saving_channel)) {
+  applyConfiguration(app.preferences.saveChannel(_state.value.favorites.firstOrNull { it.id == channel.id } ?: channel))
+  tab(AppTab.SELECTION.ordinal)
+ }
  fun chooseChannel(channel: Channel) = launchOperation(Words.get(R.string.saving_channel)) {
   applyConfiguration(app.preferences.selectFavorite(channel.id)); routeForConfiguration()
  }
@@ -405,11 +411,12 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   val channel = _state.value.channel ?: return
   readPeriod(channel, _state.value.postPeriod, refresh = false)
  }
- fun refreshFromTelegram(channel: Channel, period: PostPeriod) {
-  if (channel.profile.cacheAttachments) readPeriod(channel, period, refresh = true)
+ fun refreshFromTelegram(channel: Channel, period: PostPeriod, saveProfile: Boolean = false) {
+  if (channel.profile.cacheAttachments) readPeriod(channel, period, refresh = true, saveProfile = saveProfile)
  }
- private fun readPeriod(channel: Channel, period: PostPeriod, refresh: Boolean) =
+ private fun readPeriod(channel: Channel, period: PostPeriod, refresh: Boolean, saveProfile: Boolean = false) =
   launchOperation(Words.get(R.string.reading_metadata), cancelMessage = R.string.cache_partial) {
+   if (saveProfile) applyConfiguration(app.preferences.saveProfile(channel.id, channel.profile))
    val today = java.time.LocalDate.now()
    val window = period.window(today)
    val visible = _state.value.channel?.id == channel.id
@@ -461,13 +468,10 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
         val lastId = page.filter { it.point.date == now }.maxOfOrNull { it.point.id } ?: -1L
         minOf(end, HistoryPoint(now,lastId + 1))
        } else examined.end
-       if (examined.start < checkpoint) {
-        val verified = HistoryRange(examined.start, checkpoint)
-        cache.accept(verified, page)
-        posts.subMap(verified.start,true,verified.end,false).clear()
-        page.forEach { posts[it.point] = it }
-        show()
-       }
+       cache.accept(examined, page, checkpoint)
+       posts.subMap(examined.start,true,examined.end,false).clear()
+       page.forEach { posts[it.point] = it }
+       show()
       }
      } catch (e: TimeoutCancellationException) {
       currentCoroutineContext().ensureActive()
@@ -512,14 +516,98 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
  fun deleteRule(rule: Rule) = launchOperation(Words.get(R.string.deleting_filter)) {
   val rules = _state.value.rules.filterNot { it.id == rule.id }; applyConfiguration(app.preferences.saveRules(rules))
  }
- fun download(retryOnly: Boolean = false, share: Boolean = false) {
-  val files = if (retryOnly) _state.value.retry else _state.value.attachments.filter { it.key in _state.value.selected }
+ private var spaceReply: CompletableDeferred<Boolean>? = null
+ fun confirmSpace(value: Boolean) { spaceReply?.complete(value) }
+ fun setTempLimit(value: Long) = launchOperation(Words.get(R.string.save_settings)) {
+  require(value in 0..Long.MAX_VALUE / 1048576)
+  app.preferences.saveTempLimit(value)
+  _state.update { it.copy(tempLimit = value) }
+ }
+ fun clearTemporary() = launchOperation(Words.get(R.string.empty_tmp)) {
+  app.storage.clearTemporary()
+  refreshDownloads()
+ }
+ fun showTemporary(value: Boolean) = launchOperation(Words.get(R.string.reading_folder)) {
+  _state.update { it.copy(temporaryView = value, downloadedSelection = emptySet()) }
+  refreshDownloads()
+ }
+ private fun transferFiles(): List<Attachment>? {
+  val state = _state.value
+  val selected = state.attachments.filter { it.key in state.selected }
+  if (!state.showCovers || state.channel?.profile?.includeCovers != true) return selected
+  val covers = state.allAttachments.associateBy { it.chatId to it.messageId }
+  val files = selected.toMutableList()
+  for (file in selected) {
+   val id = file.cover?.messageId ?: continue
+   val cover = covers[file.chatId to id]
+   if (cover == null) { notify(Words.get(R.string.cover_unavailable, file.name)); return null }
+   files += cover
+  }
+  return files.distinctBy { it.key }
+ }
+ private suspend fun prepareTransfer(files: List<Attachment>, local: List<Downloaded> = emptyList(), retry: Boolean = false) {
+  val storage = app.storage
+  storage.prepareDownloads()
+  val state = _state.value
+  val parts = files.flatMap(ArchiveNames::members).distinctBy { it.key }
+  val usesTemporary = local.any { File(it.path).parentFile == storage.temporary } ||
+   parts.any { storage.existing(it)?.let { f -> File(f.path).parentFile == storage.temporary } == true }
+  if (state.clearBeforeDownload && !usesTemporary && !retry) storage.clearTemporary()
+  val missing = parts.filter { storage.existing(it) == null }
+  val needed = missing.sumOf { it.size.coerceAtLeast(0) }
+  requireSpace(needed)
+  val used = storage.list(storage.temporary).sumOf { it.size }
+  if (!state.clearBeforeDownload && state.tempLimit > 0 && missing.isNotEmpty() &&
+   (needed > state.tempLimit * 1048576 - used || missing.any { it.size <= 0 })) {
+   val reply = CompletableDeferred<Boolean>()
+   spaceReply = reply
+   val required = if (missing.any { it.size <= 0 }) Words.get(R.string.temp_unknown, sizeLabel(needed)) else sizeLabel(needed)
+   _state.update { it.copy(spacePrompt = Words.get(R.string.temp_capacity, sizeLabel(storage.root.usableSpace),
+    required, sizeLabel(used), sizeLabel(state.tempLimit * 1048576))) }
+   try { if (!reply.await()) throw CancellationException() }
+   finally { spaceReply = null; _state.update { it.copy(spacePrompt = null) } }
+  }
+ }
+ private inner class SavedCovers(items: List<Attachment>) {
+  private val owners = items.filter { it.cover?.messageId != null }.groupBy { it.chatId to it.cover?.messageId }
+  private val names = ConcurrentHashMap<String, Pair<String, Boolean>>()
+  fun isCover(file: Attachment) = owners.containsKey(file.chatId to file.messageId)
+  fun record(file: Attachment, name: String, extracted: Boolean = false) {
+   if (file.cover != null) names[file.key] = name to extracted
+  }
+  suspend fun keep(item: Attachment, file: Downloaded): Downloaded {
+   val targets = owners[item.chatId to item.messageId] ?: return app.storage.keep(file).also { record(item, it.name) }
+   val cover = targets.first().cover!!
+   val miniature = if (!file.isImage && cover.miniature.isEmpty()) {
+    coverFile(cover)?.takeIf { it.length() in 1..384*1024L }?.let { android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP) }.orEmpty()
+   } else cover.miniature
+   return targets.map { names[it.key] ?: error(Words.get(R.string.file_unavailable, it.name)) }.distinct().fold(file) { source, (name, extracted) ->
+    app.storage.keepCover(source, name, extracted, miniature)
+   }
+  }
+  suspend fun runInOrder(files: List<Attachment>, action: suspend (Attachment) -> Unit) {
+   val (images, documents) = files.partition(::isCover)
+   ParallelDownloads.run(documents, action)
+   ParallelDownloads.run(images, action)
+  }
+ }
+ private var retryCovers = SavedCovers(emptyList())
+ private var retryShare = false
+ private var retryKeep = true
+ private var transferOrder = emptyList<String>()
+ private val transferResults = ConcurrentHashMap<String, Downloaded>()
+ fun download(retryOnly: Boolean = false, requestShare: Boolean = false, keep: Boolean = true) {
+  val share = if (retryOnly) retryShare else requestShare
+  val retaining = if (retryOnly) retryKeep else keep || !share
+  val files = if (retryOnly) _state.value.retry else transferFiles() ?: return
   if (files.isEmpty()) { notify(Words.get(R.string.select_at_least_one_attachment)); return }
-  if (files.any { ArchiveNames.isArchive(it.name) }) { archiveTransfer(files, emptyList(), false, share); return }
+  if (files.any { ArchiveNames.isArchive(it.name) }) { archiveTransfer(files, emptyList(), false, share, retain = retaining); return }
   launchOperation(Words.get(R.string.preparing_download), transfer = true) {
-   if (!retryOnly) { app.storage.prepareDownloads(_state.value.clearBeforeDownload); refreshDownloads() }
+   if (!retryOnly) { retryCovers = SavedCovers(files); transferOrder = files.map { it.key }; transferResults.clear(); retryShare = share; retryKeep = retaining }
+   prepareTransfer(files, retry = retryOnly)
+   _state.update { it.copy(temporaryView = !retaining) }
+   refreshDownloads()
    _state.update { it.copy(tab = AppTab.DOWNLOADS.ordinal, retry = files) }
-   val saved = ConcurrentHashMap<String, Downloaded>()
    val completed = ConcurrentHashMap.newKeySet<String>()
    val unavailable = ConcurrentHashMap.newKeySet<String>()
    val failures = ConcurrentHashMap<String, String>()
@@ -529,19 +617,20 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
      progress = Words.get(R.string.completed_active, completed.size, files.size, s.activeDownloads.size, ParallelDownloads.LIMIT),
      fraction = completed.size.toFloat() / files.size) }
    }
-   ParallelDownloads.run(files) { listed ->
+   retryCovers.runInOrder(files) { listed ->
     try {
      withAttachment(listed) { a, existing ->
-      if (existing != null) saved[a.key] = existing else {
+      val downloaded = existing ?: run {
        val target = app.storage.beginDownload(a)
        refreshDownloads()
        _state.update { it.copy(activeDownloads = it.activeDownloads + (a.fileId to DownloadProgress(a.name, size = a.size))) }
        try {
         updateSummary()
-        saved[a.key] = finishDownload(tg.download(a), target)
+        finishDownload(tg.download(a), target)
        } finally { _state.update { it.copy(activeDownloads = it.activeDownloads - a.fileId) } }
       }
-      completed += a.key
+      transferResults[listed.key] = if (retaining) retryCovers.keep(listed, downloaded) else downloaded
+      completed += listed.key
      }
     } catch (e: CancellationException) { throw e }
     catch (e: UnavailableAttachment) {
@@ -551,10 +640,12 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
     catch (e: Exception) { failures[listed.key] = "${listed.name}: ${e.message}" }
     finally { runCatching { refreshDownloads() }; updateSummary() }
    }
+   val results = transferOrder.mapNotNull(transferResults::get)
+   _state.update { it.copy(downloadedSelection = results.map { f -> f.path }.toSet()) }
    refreshDownloads()
    _state.update { it.copy(progress = Words.get(R.string.downloads_completed, completed.size, files.size), fraction = null,
-    shareFiles = if (share && completed.size == files.size) files.map { a -> saved.getValue(a.key) } else emptyList()) }
-   if (share && completed.size != files.size) notify(Words.get(R.string.sharing_could_not_start_because_some_files))
+    shareFiles = if (share && results.size == transferOrder.size) results else emptyList()) }
+   if (share && results.size != transferOrder.size) notify(Words.get(R.string.sharing_could_not_start_because_some_files))
 
   }
  }
@@ -585,17 +676,22 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    _state.update { it.copy(downloadedSelection = it.downloadedSelection + file.path) }
   }
  @Synchronized private fun refreshDownloads(selectAll: Boolean = false) {
-  val files = app.storage.list()
+  val files = localFileRows(app.storage.list(if (_state.value.temporaryView) app.storage.temporary else app.storage.root))
   val paths = files.map { it.path }.toSet()
   _state.update { s ->
    val selected = if (selectAll) paths else s.downloadedSelection.intersect(paths)
-   s.copy(downloads = files, downloadedSelection = selected)
+   s.copy(tempPath = app.storage.temporary.path, downloads = files, downloadedSelection = selected)
   }
  }
  fun refreshLocalFiles() = launchOperation(Words.get(R.string.reading_folder)) { refreshDownloads() }
  fun selectedDownloads() = _state.value.downloads.filter { it.path in _state.value.downloadedSelection }
+ fun localTransfer(share: Boolean, keep: Boolean) {
+  val files = selectedDownloads()
+  if (files.isEmpty()) return
+  archiveTransfer(emptyList(), files, true, share, retain = keep)
+ }
  fun uploadFtp(local: Boolean = false, keep: Boolean = _state.value.ftp.keep, subdirectory: String = "") {
-  val selected = _state.value.attachments.filter { it.key in _state.value.selected }
+  val selected = if (local) emptyList() else transferFiles() ?: return
   val downloaded = selectedDownloads()
   if (if (local) downloaded.isEmpty() else selected.isEmpty()) { notify(Words.get(R.string.select_at_least_one_file)); return }
   val settings = _state.value.ftp.copy(keep = keep)
@@ -603,7 +699,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
   launchOperation(Words.get(R.string.preparing_ftp), transfer = true) {
    settings.validate()
    _state.update { it.copy(retry = emptyList()) }
-   app.storage.prepareDownloads(false)
+   prepareTransfer(selected, if (local) downloaded else emptyList())
    val failures = java.util.Collections.synchronizedList(mutableListOf<String>())
    val completed = java.util.concurrent.atomic.AtomicInteger()
    val total = if (local) downloaded.size else selected.size
@@ -625,53 +721,28 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
      _state.update { it.copy(failures = failures.toList(), progress = Words.get(R.string.ftp_transfers_completed, completed.get(), total)) }
     }
    }
-   suspend fun localFile(file: Downloaded, name: String) {
+   val savedCovers = SavedCovers(selected)
+   suspend fun localFile(file: Downloaded, name: String, listed: Attachment? = null) {
     val source = File(file.path)
-    check(source.canonicalFile.parentFile == app.storage.root.canonicalFile && source.isFile) { Words.get(R.string.file_outside_the_working_folder) }
+    check(app.storage.folder.isPublicFile(source)) { Words.get(R.string.file_outside_the_working_folder) }
     val modified = source.lastModified()
     val sent = source.inputStream().use { input -> FtpUploader(settings).upload(name, { input.read(it) }, ::confirmFtpOverwrite) { sent ->
      _state.update { it.copy(progress = "FTP · ${file.originalName}: ${sizeLabel(sent)} / ${sizeLabel(file.size)}") }
     } }
     check(sent == file.size && source.length() == file.size && source.lastModified() == modified) { Words.get(R.string.the_local_file_changed_during_upload_and) }
-    if (!settings.keep) app.storage.delete(listOf(file))
+    if (settings.keep) { if (listed == null) app.storage.keep(file) else savedCovers.keep(listed, file) }
    }
    suspend fun attachment(listed: Attachment) = report(listed.name, remoteNames.getValue(listed.key)) {
     withAttachment(listed) { a, existing ->
-     if (existing != null) localFile(existing, remoteNames.getValue(a.key))
+     if (existing != null) localFile(existing, remoteNames.getValue(listed.key), listed)
      else {
       requireSpace(a.size)
-      val target = if (settings.keep) app.storage.beginDownload(a) else null
+      val target = app.storage.beginDownload(a)
       _state.update { it.copy(activeDownloads = it.activeDownloads + (a.fileId to DownloadProgress(a.name, size = a.size))) }
-      var uploaded = false
-      var started = false
-      var transferError: Throwable? = null
       try {
-       started = true
-       tg.startStreaming(a)
-       GrowingFileReader({ offset -> tg.available(a, offset) }).use { reader ->
-        FtpUploader(settings).upload(remoteNames.getValue(a.key), reader::read, ::confirmFtpOverwrite) { sent ->
-         _state.update { s -> val active = s.activeDownloads[a.fileId]
-          s.copy(activeDownloads = if (active == null) s.activeDownloads else s.activeDownloads + (a.fileId to active.copy(uploaded = sent))) }
-        }
-       }
-       uploaded = true
-      } catch (e: Throwable) { transferError = e; throw e } finally {
-       withContext(NonCancellable) {
-        if (started) {
-         try {
-          tg.stopStreaming(a, delete = uploaded && !settings.keep)
-          if (target != null) {
-           val available = tg.available(a, 0)
-           if (available.complete && available.file != null) finishDownload(available.file, target)
-          }
-         } catch (e: Exception) {
-          if (transferError != null) transferError.addSuppressed(e)
-          else throw IllegalStateException(Words.get(R.string.ftp_upload_succeeded_but_local_cleanup_or, e.message), e)
-         }
-        }
-        _state.update { it.copy(activeDownloads = it.activeDownloads - a.fileId) }
-       }
-      }
+       val file = finishDownload(tg.download(a), target)
+       localFile(file, remoteNames.getValue(listed.key), listed)
+      } finally { _state.update { it.copy(activeDownloads = it.activeDownloads - a.fileId) } }
      }
     }
    }
@@ -683,18 +754,20 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
     if (settings.keep) ParallelDownloads.run(downloaded, ::sendLocal)
     else for (file in downloaded) sendLocal(file)
    } else {
-    if (settings.keep) ParallelDownloads.run(selected, ::attachment)
+    if (settings.keep) savedCovers.runInOrder(selected, ::attachment)
     else for (a in selected) attachment(a)
    }
-   notify(Words.get(R.string.ftp_files_sent, completed.get(), total) + if (settings.keep) Words.get(R.string.local_files_kept) else Words.get(R.string.local_copies_deleted_after_ftp_confirmation))
+   notify(Words.get(R.string.ftp_files_sent, completed.get(), total))
   }
  }
  private fun archiveTransfer(selected: List<Attachment>, downloaded: List<Downloaded>, local: Boolean, share: Boolean,
-  settings: FtpSettings? = null, subdirectory: String = "") = launchOperation(Words.get(R.string.preparing_archives), transfer = true) {
+  settings: FtpSettings? = null, subdirectory: String = "", retain: Boolean = settings?.keep ?: true) = launchOperation(Words.get(R.string.preparing_archives), transfer = true) {
   val contents = _state.value.archiveContents
+  _state.update { it.copy(retry = emptyList()) }
   settings?.validate()
   val subpath = subdirectory.trim().trim('/').let { if(it.isEmpty()) "" else ArchiveNames.safeEntry(it) }
-  app.storage.prepareDownloads(settings == null && !local && _state.value.clearBeforeDownload)
+  prepareTransfer(selected, if (local) downloaded else emptyList())
+  if (!local) _state.update { it.copy(temporaryView = !retain) }
   val allSaved = mutableListOf<Downloaded>()
   val remoteTouched = mutableListOf<String>()
   val uploader = settings?.let { FtpUploader(it, subpath) }
@@ -711,7 +784,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    var localName = if (archive) FileNames.safe(item.name, nameBudget) else item.name
    fun volumeName(part: Attachment, logicalName: String) =
     logicalName.substringBeforeLast('.') + part.name.drop(originalStem.length)
-   fun occupied(part: Attachment, logicalName: String) = File(app.storage.root, volumeName(part, logicalName)).exists()
+   fun occupied(part: Attachment, logicalName: String) = listOf(app.storage.temporary, app.storage.root).any { File(it, volumeName(part, logicalName)).exists() }
    val needsName = archive && parts.any { app.storage.existing(it) == null && occupied(it, localName) }
    if (needsName) {
     // Allow room for the numeric suggestion as well as the volume suffix.
@@ -730,17 +803,72 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
    requireSpace(parts.filter { needsName || app.storage.existing(it) == null }.sumOf { it.size.coerceAtLeast(0) })
    val saved = ConcurrentHashMap<String, Downloaded>()
    ParallelDownloads.run(parts) { listed -> withAttachment(listed, reuse = !needsName) { part, existing ->
-    if(existing != null) saved[part.key] = existing else {
+    if(existing != null) saved[listed.key] = existing else {
      val target = if (archive) {
       val filename = volumeName(part, localName)
       app.storage.beginArchiveDownload(if (needsName) part.copy(name = filename) else part, filename)
      } else app.storage.beginDownload(part)
      _state.update { it.copy(activeDownloads = it.activeDownloads + (part.fileId to DownloadProgress(part.name, size=part.size))) }
-     try { saved[part.key] = finishDownload(tg.download(part), target) }
+     try { saved[listed.key] = finishDownload(tg.download(part), target) }
      finally { _state.update { it.copy(activeDownloads = it.activeDownloads - part.fileId) }; refreshDownloads() }
     }
    } }
    return parts.map { saved.getValue(it.key) }
+  }
+  suspend fun retainFiles(files: List<Downloaded>): List<Downloaded> {
+   if (!retain) return files
+   val first = File(files.first().path)
+   if (!ArchiveNames.isArchive(first.name)) return files.map { app.storage.keep(it) }
+   if (!contents) {
+    if (files.all { File(it.path).parentFile == app.storage.root }) return files
+    val logical = ArchiveNames.part(first.name)?.name ?: first.name
+    val stem = logical.substringBeforeLast('.')
+    fun namesFor(candidate: String) = files.map {
+     candidate.substringBeforeLast('.') + File(it.path).name.drop(stem.length)
+    }
+    fun occupied(candidate: String) = namesFor(candidate).zip(files).any { (name, source) ->
+     File(app.storage.root, name).let { it.exists() && it.path != source.path }
+    }
+    var name = logical
+    while (occupied(name)) {
+     val reply = CompletableDeferred<String?>()
+     renameReply = reply
+     _state.update { it.copy(archiveRename = FileNames.unique(logical, ::occupied)) }
+     val answer = try { reply.await() ?: throw CancellationException() }
+      finally { renameReply = null; _state.update { it.copy(archiveRename = null) } }
+     if (answer != FileNames.safe(answer) || !answer.endsWith("." + logical.substringAfterLast('.'), true)) {
+      notify(Words.get(R.string.keep_the_extension_and_enter_a_valid, logical.substringAfterLast('.')))
+     } else name = answer
+    }
+    return files.zip(namesFor(name)).map { (file, target) -> app.storage.keep(file, target) }
+   }
+   val extracted = mutableListOf<Downloaded>()
+   ArchiveReader(files.map { File(it.path) }).use { reader ->
+    val buffer = ByteArray(256 * 1024)
+    while (true) {
+     currentCoroutineContext().ensureActive()
+     val entry = reader.next() ?: break
+     requireSpace(entry.size)
+     val name = FileNames.unique(entry.name.substringAfterLast('/')) { File(app.storage.root, it).exists() }
+     val destination = File(app.storage.root, name)
+     val partial = File.createTempFile(".tgfm-extract-", ".part", app.storage.folder.cache)
+     try {
+      partial.outputStream().use { out ->
+       while (true) {
+        currentCoroutineContext().ensureActive()
+        val count = reader.read(buffer)
+        if (count <= 0) break
+        out.write(buffer, 0, count)
+       }
+      }
+      check(entry.size < 0 || partial.length() == entry.size) { Words.get(R.string.extracted_size_mismatch, entry.name) }
+      java.nio.file.Files.move(partial.toPath(), destination.toPath())
+      extracted += Downloaded(destination.path, name, ArchiveProvider.mime(name), destination.length())
+     } finally { partial.delete() }
+    }
+   }
+   check(extracted.isNotEmpty()) { Words.get(R.string.the_archive_contains_no_files_to_share) }
+   return extracted
   }
   suspend fun send(files: List<Downloaded>) {
    if(uploader == null) return
@@ -764,7 +892,7 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
     check(sent == file.size) { Words.get(R.string.ftp_size_mismatch, name) }
    }
    check(snapshots.all { (f,size,time) -> f.isFile && f.length()==size && f.lastModified()==time }) { Words.get(R.string.the_archive_changed_during_upload_and_was) }
-   if(!settings.keep) app.storage.delete(files)
+
    remoteTouched.clear()
   }
   try {
@@ -773,17 +901,28 @@ class AppViewModel(application: Application): AndroidViewModel(application) {
     for(file in downloaded) {
      if (file.path in seen) continue
      val volumes = if(ArchiveNames.isArchive(file.originalName)) ArchiveReader.volumes(File(file.path)) else listOf(File(file.path))
-     check(volumes.any { it.path == file.path }) { Words.get(R.string.file_unavailable, file.originalName) }
+     check(volumes.all(app.storage.folder::isPublicFile) && volumes.any { it.path == file.path }) { Words.get(R.string.file_unavailable, file.originalName) }
      seen.addAll(volumes.map { it.path })
-     val files = volumes.map { f -> app.storage.list().first { it.path == f.path } }
+     val files = volumes.map { f -> app.storage.list(f.parentFile!!).first { it.path == f.path } }
      send(files)
+     allSaved += retainFiles(files)
     }
-   } else for(item in selected) {
-    val files = save(item)
-    allSaved += files
-    send(files)
+   } else {
+    val covers = SavedCovers(selected)
+    for (item in selected.sortedBy { covers.isCover(it) }) {
+     val files = save(item)
+     send(files)
+     if (retain && covers.isCover(item)) allSaved += covers.keep(item, files.single())
+     else {
+      val stored = retainFiles(files)
+      val extracted = contents && ArchiveNames.isArchive(item.name)
+      covers.record(item, if (extracted) item.name else stored.first().name, extracted)
+      allSaved += stored
+     }
+    }
    }
-   if(share) _state.update { it.copy(shareFiles = allSaved) }
+   if (retain) _state.update { it.copy(temporaryView = false, downloadedSelection = allSaved.map { f -> f.path }.toSet()) }
+   if(share) _state.update { it.copy(shareFiles = allSaved, archiveContents = contents && !retain) }
    _state.update { it.copy(tab = AppTab.DOWNLOADS.ordinal, progress = if(settings != null) Words.get(R.string.ftp_upload_complete) else Words.get(R.string.archives_and_files_saved)) }
   } catch(e: Exception) {
    if(e !is FtpOverwriteDeclined && settings != null && remoteTouched.isNotEmpty()) {

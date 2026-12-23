@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 /** Only composed (visible) previews are requested; no attachment is selected or saved. */
 @Composable fun CoverThumbnail(cover: CoverImage, vm: AppViewModel, modifier: Modifier = Modifier,
  description: String? = Words.get(R.string.cover_from_previous_message), scale: ContentScale = ContentScale.Fit,
- localPath: String? = null, fallback: @Composable () -> Unit = {}) = key(cover, localPath) {
+ localPath: String? = null, fitPreviewToImage: Boolean = false, fallback: @Composable () -> Unit = {}) = key(cover, localPath) {
  val preview by produceState<ImageBitmap?>(null, cover) {
   value = withContext(Dispatchers.Default) {
    runCatching {
@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
  }
  Box(modifier, contentAlignment = Alignment.Center) {
   val bitmap = preview
-  if (bitmap == null) fallback() else Image(bitmap, description, Modifier.fillMaxSize(), contentScale = scale)
+  if (bitmap == null) fallback() else Image(bitmap, description, if (fitPreviewToImage) Modifier.aspectRatio(bitmap.width.toFloat() / bitmap.height) else Modifier.fillMaxSize(), contentScale = scale)
  }
 }
 

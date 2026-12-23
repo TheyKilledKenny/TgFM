@@ -60,7 +60,8 @@ class MainActivity: ComponentActivity() {
     onChooseFolder = {
      try { folder.launch(null) } catch (e: ActivityNotFoundException) { vm.notify(Words.get(R.string.folder_picker_unavailable)) }
     }, onStorageAccess = ::storageAccess,
-    onSelectionShare = { transfer { vm.download(share = true) } },
+    onSelectionShare = { keep -> transfer { vm.download(requestShare = true, keep = keep) } },
+    onLocalTransfer = { share, keep -> transfer { vm.localTransfer(share, keep) } },
     onFtp = { local, keep, path -> transfer { vm.uploadFtp(local, keep, path) } },
     onDownload = { retry -> transfer { vm.download(retry) } })
   }

@@ -245,7 +245,7 @@
     <string name="telegram_needs_access_to_external_storage_on">"Telegram è in attesa dell’accesso alla cartella esterna. Su Android 11 o successivo: Impostazioni → Applicazioni → Accesso speciale → Accesso a tutti i file → TgFM. Questo accesso non compare nei permessi ordinari."</string>
     <string name="choose_folder">"Scegli cartella"</string>
     <string name="new_files_and_the_cache_will_be">"I nuovi file e la cache saranno salvati qui. Cambiare cartella non sposta né cancella i file della precedente."</string>
-    <string name="clear_previous_downloads">"Cancella i download precedenti"</string>
+    <string name="clear_previous_downloads">"Pulisci automaticamente i file temporanei"</string>
     <string name="save_and_share_first_delete_files_managed">"Salva e Condividi eliminano prima i file gestiti da TgFM nella cartella attuale. FTP non svuota la cartella."</string>
     <string name="files_already_saved_for_the_same_attachment">"I file già salvati per lo stesso allegato sono riutilizzati. Gli altri omonimi vengono sovrascritti all\'avvio del download; in caso di errore la copia precedente è persa."</string>
     <string name="share_and_send_archive_contents">"Condividi e invia il contenuto degli archivi"</string>
@@ -478,4 +478,35 @@
     <string name="no_attachments_in_period">"Nessun allegato nel periodo."</string>
     <string name="period_partially_read">"Periodo letto solo in parte."</string>
     <string name="period_not_read">"Periodo ancora da leggere."</string>
+    <string name="select_similar">Seleziona file simili…</string>
+    <string name="auto_for_channel">In %1$s, seleziona automaticamente i file che contengono queste parole nel nome.</string>
+    <string name="name_contains_words">Testo nel nome</string>
+    <string name="only_file_type">Solo file %1$s</string>
+    <string name="save_rule">Salva regola</string>
+    <string name="choose_channel">"Scegli un canale"</string>
+    <string name="load_channels">"Carica canali e gruppi"</string>
+    <string name="update_list">"Aggiorna"</string>
+    <string name="load_files">"Carica i file"</string>
+    <string name="temp_exceeded">"Superare la soglia dei temporanei?"</string>
+    <string name="temp_policy_help">"Svuota i temporanei prima dei trasferimenti, tranne quando servono per l’operazione. Disattiva la pulizia automatica per impostare una soglia."</string>
+    <string name="temp_limit">"Soglia temporanei in MiB (0 = nessun limite)"</string>
+    <string name="empty_tmp">"Svuota Temporanei"</string>
+    <string name="temp_area">"Temporanei"</string>
+    <string name="saved_area">"Salvati"</string>
+    <string name="include_cover_files">"Includi le copertine quando salvi, condividi o invii via FTP"</string>
+    <string name="save_to_phone">"Salva sul telefono"</string>
+    <string name="save_result">"Salva i file selezionati nella cartella Salvati."</string>
+    <string name="share_result">"Attiva Conserva sul dispositivo per salvare una copia. Gli altri download restano in Temporanei."</string>
+    <string name="empty_tmp_confirm">"Eliminare tutto da Temporanei, compresi i file usati per una condivisione precedente?"</string>
+    <string name="send_files">"Invia…"</string>
+    <string name="share_with_app">"Condividi con un’app"</string>
+    <string name="send_to_server">"Invia al server FTP"</string>
+    <string name="temp_unknown">"almeno %1$s (alcune dimensioni sono sconosciute)"</string>
+    <string name="temp_capacity">"Spazio libero: %1$s. Download richiesto: %2$s. Temporanei da mantenere: %3$s. Soglia: %4$s."</string>
+    <string name="cover_unavailable">"La copertina di %1$s non è disponibile. Aggiorna il canale o disattiva l’invio delle copertine nelle impostazioni del canale."</string>
+    <string name="automatic_selection">"Selezione automatica"</string>
+    <string name="channel_settings">"Impostazioni canale"</string>
+    <string name="advanced_rules">"Criteri avanzati"</string>
+    <string name="load_new_period">"Carica i file per vedere il nuovo periodo."</string>
+    <string name="save_and_refresh">Salva e aggiorna</string>
 </resources>

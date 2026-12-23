@@ -26,10 +26,32 @@ data class ChannelProfile(
  val covers: Boolean = false,
  val initialPeriod: PostPeriodMode = PostPeriodMode.TODAY,
  val archiveContents: Boolean? = null,
- val cacheAttachments: Boolean = false
+ val cacheAttachments: Boolean = false,
+ val includeCovers: Boolean = false
 ) {
  fun useArchiveContents(general: Boolean) = archiveContents ?: general
 }
-data class Downloaded(val path: String, val originalName: String, val mime: String, val size: Long, val sourceKey: String = "")
+data class Downloaded(val path: String, val originalName: String, val mime: String, val size: Long, val sourceKey: String = "",
+ val coverFor: String? = null, val miniature: String = "", val localCover: Downloaded? = null) {
+ val name get() = java.io.File(path).name
+ val isImage get() = mime.startsWith("image/", true) || name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT) in imageExtensions
+ val previewFile get() = localCover ?: takeIf { isImage || coverFor != null }
+ private companion object {
+  val imageExtensions = setOf("jpg","jpeg","png","gif","webp","bmp","heic","heif","avif","tiff","tif")
+ }
+}
+
+fun localFileRows(files: List<Downloaded>): List<Downloaded> {
+ val names = files.mapTo(hashSetOf()) { it.name }
+ val covers = mutableMapOf<String, Downloaded>()
+ for (image in files) {
+  val stem = image.name.substringBeforeLast('.', "")
+  val owner = image.coverFor ?: if (image.isImage && stem.endsWith(".cover")) stem.removeSuffix(".cover") else continue
+  if (owner in names && owner != image.name && (owner !in covers || covers[owner]?.coverFor == null && image.coverFor != null)) covers[owner] = image
+ }
+ val hidden = covers.values.mapTo(hashSetOf()) { it.path }
+ return files.filterNot { it.path in hidden }.map { it.copy(localCover = covers[it.name]) }
+}
+
 
 data class ChannelConfiguration(val favorites: List<Channel> = emptyList(), val channel: Channel? = null, val rules: List<Rule> = emptyList())

@@ -100,16 +100,16 @@ The menu follows this order:
 | **Filters** | Assign rules to favorites, edit them using icon actions, and configure them from searchable examples |
 | **Settings** | Manage sign-in, favorite channels, working folder, cache, FTP, and download policy |
 
-On startup, the app opens Selection when the session and favorite channel are ready; otherwise it opens Settings. A temporary Telegram reconnection, including after returning from the background, does not block Selection: previously read metadata can be viewed while the connection is restored. An invalid session or lack of an active channel requires Settings. Downloads and Filters remain manually accessible for local functions.
+With an authorized session, Selection lets you choose a channel and load its files.
 
 Typical workflow:
 
-1. In **Selection**, tap the channel name or picture to choose a favorite. Choose the period under **Post**. With caching enabled, previously cached attachments appear immediately. Tap **Read** to fetch what is missing. Searching by filename preserves the selection of hidden files.
+1. In **Selection**, tap the channel name or picture to choose a favorite. Choose the period under **Post**. With caching enabled, previously cached attachments appear immediately. Tap **Load files** or **Update** to fetch what is missing. Searching by filename preserves the selection of hidden files.
 2. Check the results, choosing **Show → Selected only**, **Selected and similar**, or **All files**. Selected items are always at the top, including those selected manually. Similar files are possible matches. The chosen view is retained.
-3. Adjust the checkboxes and tap **Save**, **Share**, or **Save to FTP**.
+3. Select files and tap **Send…** to choose a destination.
 4. Downloads shows the complete files in the working folder: they can be shared, sent to FTP, opened, or deleted.
 
-**Select all** and **Deselect all** affect all selectable attachments read from the channel, even when search and the view hide some of them. In Downloads they affect the entire local list. The Save, Share, and Save to FTP buttons use the entire selection, not just the visible rows.
+**Select all** and **Deselect all** affect all selectable attachments read from the channel, even when search and the view hide some of them. In Downloads they affect the entire local list. The Send menu uses the entire selection.
 
 ### Post date range and cancelling a read
 
@@ -138,13 +138,19 @@ In **Settings → Favorite channels**, tap the settings icon beside the channel 
 - Telegram’s confirmed deletions are removed from the enabled cache. If a transfer finds a deleted or replaced attachment, TgFM corrects the entry and drops the old file from the retry list. To check for other edits or deletions in older posts, reopen the favorite’s profile, choose **Refresh from Telegram** and select the period to read again.
 - Turning the option off keeps the list for the next time you enable it. **Clear cache** is available even with caching off if stored data exists. It clears the metadata and the periods read for that favorite and account. Files in the working folder and TDLib’s temporary transfer cache are managed separately.
 
+When Telegram reports an edit to a cached post, TgFM updates its cached contents. After changing channel settings, **Save and refresh** applies the profile and rereads the chosen period in one operation.
+
 ## Compact filter groups and covers
+
+The channel profile lets you include associated cover files when transferring selected attachments.
 
 In **Filters**, tap a channel heading to collapse or expand its rules. The rule count and enabled count remain visible. **Collapse all / Expand all** controls all groups; collapsing a group does not disable its filters. The open/closed state survives screen changes and activity recreation.
 
 In **Settings → Favorite channels**, open the settings icon beside a favorite and enable **Photo covers**. The immediately preceding post can supply a cover for a document, audio file or video. Photos, stickers, Telegram animations and GIF or WebP documents can supply a still preview. For a multipart archive, the cover must precede its first published part. An intervening message breaks the association. For periods cached with an earlier version, choose **Refresh from Telegram** to recognize the new cover types.
 
 Tap the left column to select the file. Its cover shows the selection indicator. Files without covers use a standard checkbox in the same column. Tap the rest of the row to open the details. Images and covers have the same preview area at the top, with the filename and captions below. In cover mode, attachments used as covers are hidden from the list and excluded from automatic selection and Select all. Switching cover mode off shows them again immediately. Image details show the saved image or an available Telegram thumbnail, including for images posted as documents. This also works with photo covers turned off.
+
+In **Downloads**, tap the thumbnail or checkbox on the left to select a file. Tap the name to see its details and preview at the original aspect ratio, open it, or delete it. When you save a document with its cover, TgFM keeps the image beside the file and shows a single row. An image named `magazine.pdf.cover.jpg` also serves as the cover of `magazine.pdf` when both are in the same folder.
 
 ## Favorite channels and groups
 
@@ -154,11 +160,13 @@ In **Settings → Favorite channels**, tap the channel picture to add or remove 
 
 Each new or edited rule must be assigned to a favorite in the editor. Suggestions from examples are assigned to the channel from which the attachments were read. Identical rules on different channels remain separate.
 
-Removing a favorite also deletes its attachment list cache and associated filters. If there are filters, a single confirmation shows their number; cancelling it changes nothing. With no associated filters, removal is immediate. Already downloaded files are not deleted. If the active channel is removed, the first remaining favorite is selected; if there are no favorites, Settings opens.
+Removing a favorite also deletes its attachment list cache and associated filters. If there are filters, a single confirmation shows their number; cancelling it changes nothing. With no associated filters, removal is immediate. Already downloaded files are not deleted. If the active channel is removed, the first remaining favorite is selected; if there are no favorites, choose a channel in Selection.
 
 The settings icon beside each favorite opens its profile. **Photo covers** is off by default. Enable it to use the photo posted immediately before an attachment. **Default period** offers Today, Last 7 days or All files. Under **Archive sharing**, choose the general setting, the original archive or its contents. You can override this choice when confirming an individual transfer.
 
 ## Configuring filters
+
+Open an attachment’s details and choose **Select similar files…** to create a rule for its channel. Edit the text to match or clear it to select by extension alone. Review the matching filenames before saving the rule.
 
 ### The pattern concerns the name, not the format
 
@@ -245,22 +253,13 @@ Filters and files in the external folder are separate from the Telegram session.
 
 Changing folders closes and reopens TDLib without moving or deleting files in the previous external folder. The cache can be explicitly deleted with **Clear temporary cache** when transfers are stopped; this does not delete final files.
 
-Under **Settings → Files and folder**, **Clear previous downloads** applies to Save and Share from Selection:
-
-| Setting | Behavior |
-|---|---|
-| Disabled - default | Reuses an already saved and recognized attachment; keeps other files and replaces other files with the same name when the download starts |
-| Enabled | First deletes files managed by TgFM in the current folder; other files and subfolders are not cleared |
-
-FTP does not apply this general cleanup. Overwriting files with the same name is destructive: an error can cause the previous file to be lost. No backups are kept. Names are sanitized; files with the same name in the same batch receive distinct names. A maximum of four downloads can proceed simultaneously, coordinating attachments with the same TDLib file ID.
+**Clean temporary files automatically** is on by default. Before a transfer, TgFM can clear its Temporary subfolder. It preserves files needed for the current operation. Turn automatic cleanup off to set a limit in MiB. A value of 0 means unlimited. TgFM asks before exceeding the limit and checks free device space. You can also choose **Empty temporary folder**.
 
 ## Sharing and saving
 
-**Save** on the Selection page downloads files directly to the working folder. **Share** first performs the same save (reusing files already available), then opens Android sharing. If some saves fail, sharing does not start automatically: you can retry or share completed files from the Downloads page.
+In **Selection → Send…**, choose **Save to phone**, **Share with an app**, or **Send to FTP server**. Completed downloads go to **Temporary**. Save moves them into **Saved**. When sharing, choose **Keep on device** to retain files in Saved. Android grants the receiving app read access. Leave temporary files available until the receiving app has finished reading them.
 
-Sharing uses `ACTION_SEND`/`ACTION_SEND_MULTIPLE`, `content://` URIs, and temporary read-only permissions. Receiving apps can read selected files or individual entries streamed from a saved archive. It creates neither a staging folder nor an additional copy; the receiving app may make its own copies and impose limits on size, number, and format. Returning to TgFM does not confirm delivery to the recipient.
-
-In Downloads, **Share**, **Save to FTP**, the eye icon to open a file, and trash icons to delete a file or the selection are available. Local deletions do not change Telegram or the FTP server.
+In **Downloads**, switch between **Saved** and **Temporary** to open, send, or delete files. You can save files from Temporary without downloading them again.
 
 ### Save to FTP
 
@@ -268,26 +267,11 @@ Under **Settings → FTP server**, configure the host, port, user, password, and
 
 The confirmation for each upload lets you change **Keep on device** for that operation only, starting from the saved preference. The dialog shows the destination and accepts a relative subfolder, such as `copies/november`, created if permitted by the server. The configured base folder remains unchanged.
 
-| Keep after upload | Behavior |
-|---|---|
-| Off - default | One file at a time. After FTP confirmation the local copy is deleted, even if it came from Downloads |
-| On | The file remains in the working folder; up to four simultaneous transfers |
-
-The early-upload behavior below applies to ordinary files without a per-upload subfolder. Archives are downloaded completely before their contents are read; archive groups are processed one at a time, with parallel downloads of their volumes. No extracted disk copy is created.
-
-From Download, existing files are uploaded. From Selection, an already saved attachment is reused when available; otherwise the TDLib download starts and the upload can begin before it finishes. A single FTP `STOR` stream reads only contiguous bytes confirmed by `getFileDownloadedPrefixSize`, waiting when they are not yet available. The apparent size of the partial file is not used as an indication of downloaded bytes. The read/send buffer is 256 KiB; entire files are not loaded into RAM.
-
-The download remains **complete on the device**: early upload can overlap receiving and sending, but does not reduce the space needed for the complete file. With Keep enabled, space is needed for all new selected files. Reported available space and a 16 MiB margin are checked; other processes may still consume space during the operation.
-
-The local copy is deleted only after a positive final response from the server and a size check, if the server supports `SIZE`. Writing the bytes to the socket is not enough. There is no universal remote hash verification. An error or cancellation keeps the complete file or the partial file in the cache; with Keep disabled, the queue stops at the first error to avoid accumulating more files. The cache is cleared manually from Settings. There are no automatic resumes, recoveries, or migrations on restart.
-
-Files with the same name on the server are overwritten directly. An error may leave an incomplete remote file and lose the previous file with the same name; no backups or temporary remote names are introduced. Speed depends on Telegram, the server, and the network; overlapping upload does not guarantee a speedup on every connection.
+FTP reads the complete local file. **Keep on device** retains the items in Saved after upload. Otherwise, new downloads remain in Temporary and previously saved files remain available. TgFM asks before overwriting a remote name. After an archive or subfolder transfer fails, remote cleanup requires confirmation.
 
 ## Archive contents
 
-Multipart archives appear as one item in Selection and are grouped before filename filters. **Save** keeps the original archive and its volumes. **Share** and **Save to FTP** can use either the originals or all files inside, without writing extracted copies to the device. In Downloads, if the selected archives come from channels with different settings, the dialog offers the general setting.
-
-Keep the archive available while receiving apps read shared contents. **Keep on device** keeps the original archive after an FTP upload; otherwise the local volumes are deleted only after the entire archive's upload succeeds. The FTP confirmation also accepts a relative destination such as `copies/november`, without changing the saved configuration. Remote cleanup after a failed archive transfer requires confirmation.
+In Selection, the volumes of a multipart archive appear as one item. When saving, sharing, or sending, choose the original or its contents. Saving the contents extracts individual files to Saved using available names. Sharing and FTP can read entries directly from complete local archives.
 
 Supported naming conventions include `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7z.NNN` and `.zip.NNN`. Encrypted or unsupported archives can still be sent as originals. Actual format support depends on the bundled decoders.
 
@@ -295,7 +279,7 @@ Supported naming conventions include `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7
 
 - One Telegram account and one active channel at a time, chosen from multiple favorites. Simultaneous scanning of multiple channels is not available.
 - Generation from examples generalizes dates in names but does not recognize format as a common criterion. A manual extension rule is available to select all PDFs.
-- Even with early FTP upload, the device needs space for the entire file.
+- FTP requires local space for the complete file.
 - Accessible local folders are supported, not cloud destinations for the TDLib cache.
 - The distribution includes ARM64 only; it is not available in an app store.
 

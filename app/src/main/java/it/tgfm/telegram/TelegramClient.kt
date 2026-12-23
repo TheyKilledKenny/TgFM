@@ -30,7 +30,7 @@ class TelegramException(val code: Int, detail: String): Exception(when {
 })
 class UnavailableAttachment(val messageNow: JSONObject?) : Exception(Words.get(R.string.the_attachment_changed_or_is_no_longer))
 
-data class DeletedPosts(val client: Int, val chat: Long, val ids: Set<Long>)
+data class MessageChange(val client: Int, val chat: Long, val ids: Set<Long>, val content: JSONObject? = null)
 
 class TelegramClient(private val context: Context) {
  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -47,8 +47,8 @@ class TelegramClient(private val context: Context) {
  private val _errors = MutableSharedFlow<String>(extraBufferCapacity = 8)
  val errors = _errors.asSharedFlow()
  // The receive loop must remain available for replies while cache I/O is in progress.
- private val deletions = kotlinx.coroutines.channels.Channel<DeletedPosts>(kotlinx.coroutines.channels.Channel.UNLIMITED)
- val deletedPosts = deletions.receiveAsFlow()
+ private val changes = kotlinx.coroutines.channels.Channel<MessageChange>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+ val messageChanges = changes.receiveAsFlow()
  private val parametersLock = Mutex()
  private var configuredClientId = 0
  private var databaseKey: String? = null
@@ -86,9 +86,11 @@ class TelegramClient(private val context: Context) {
         json.getJSONObject("value").optLong("value").takeIf { it > 0 }?.let { sessionAccount = it }
        }
        "updateConnectionState" -> _connection.value = when (json.getJSONObject("state").optString("@type")) { "connectionStateReady" -> R.string.connected; "connectionStateUpdating" -> R.string.updating; "connectionStateWaitingForNetwork" -> R.string.no_internet_connection; else -> R.string.connecting_to_telegram }
-       "updateDeleteMessages" -> if (json.optBoolean("is_permanent") && !json.optBoolean("from_cache")) {
+       "updateMessageContent" -> changes.trySend(MessageChange(clientId, json.getLong("chat_id"),
+        setOf(json.getLong("message_id")), json.getJSONObject("new_content")))
+       "updateDeleteMessages" -> if (!json.optBoolean("from_cache")) {
         val ids = json.getJSONArray("message_ids")
-        deletions.trySend(DeletedPosts(clientId, json.getLong("chat_id"), (0 until ids.length()).mapTo(hashSetOf(), ids::getLong)))
+        changes.trySend(MessageChange(clientId, json.getLong("chat_id"), (0 until ids.length()).mapTo(hashSetOf(), ids::getLong)))
        }
        "updateFile" -> _files.tryEmit(json.getJSONObject("file"))
       }
@@ -131,8 +133,8 @@ class TelegramClient(private val context: Context) {
   } finally { pending.remove(id) }
  }
  private val reader = TelegramReader { send(it) }
- fun isCurrent(update: DeletedPosts) = update.client == clientId
- suspend fun accountFor(update: DeletedPosts): Long? =
+ fun isCurrent(update: MessageChange) = update.client == clientId
+ suspend fun accountFor(update: MessageChange): Long? =
   if (isCurrent(update)) accountId().takeIf { isCurrent(update) } else null
 
  suspend fun accountId(): Long {
