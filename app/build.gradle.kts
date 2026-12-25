@@ -22,7 +22,7 @@ android {
  ndkVersion = "27.2.12479018"
  defaultConfig {
   applicationId = "it.tgfm"; minSdk = 26; targetSdk = 35
-  versionCode = 22; versionName = "1.6.0-beta.3"
+  versionCode = 23; versionName = "1.6.0"
   buildConfigField("int", "TELEGRAM_API_ID", telegramApiId.toString())
   buildConfigField("String", "TELEGRAM_API_HASH", "\"$telegramApiHash\"")
   ndk { abiFilters += "arm64-v8a" }

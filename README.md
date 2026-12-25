@@ -16,14 +16,14 @@ Android 8.0 or later · ARM64
 
 ## What you can do with TgFM
 
-**Send your games to your console.** Upload your backup ROMs to a private channel. To browse by cover, post each game’s cover image in the message immediately before its file and turn on **Photo covers** for that channel in TgFM. When you want to play, pick a title and tap **Save to FTP** to send it to your console. Enter the console’s FTP server details in TgFM and keep the server running during the transfer.
+**Send your games to your console.** Upload your backup ROMs to a private channel. To browse by cover, post each game’s cover image in the message immediately before its file and turn on **Photo covers** for that channel in TgFM. When you want to play, pick a title and tap **Send… → Send to FTP server** to send it to your console. Enter the console’s FTP server details in TgFM and keep the server running during the transfer.
 
 - **Books and study.** Set up a PDF filter in a busy course group and pick the handouts you want to read on your tablet.
 - **Music.** Keep sheet music, backing tracks and recordings in your band’s channel. Before rehearsal, select the scores for the set list and share them together.
 - **Work.** Keep a channel for each project. At the end of the week, choose **Last 7 days** and send the reports to the office FTP server.
 - **3D printing.** Post a photo of each part immediately before its STL file. With photo covers turned on, you can pick a model by sight even if the filename tells you little.
 
-**To get started**, add a channel to your favorites, open **Selection**, choose a period and tap **Read**. If you visit often, turn on **Cache attachment list** in the channel’s profile. Next time, the list will show previously seen files right away, even offline. Tap **Read** to check for new posts.
+**To get started**, add a channel to your favorites, open **Files**, choose a period and tap **Load files**. If you visit often, turn on **Cache attachment list** in the channel’s profile. Next time, the list will show previously seen files right away, even offline. Tap **Update** to check for new posts.
 
 ## Contents
 
@@ -95,25 +95,25 @@ The menu follows this order:
 
 | Area | Main actions |
 |---|---|
-| **Selection** | Switch between favorite channels by tapping the name, read and search attachments, and choose Save, Share, or Save to FTP |
-| **Downloads** | Monitor transfers, open completed files, select, share, send to FTP, or delete |
-| **Filters** | Assign rules to favorites, edit them using icon actions, and configure them from searchable examples |
+| **Files** | Switch between favorite channels by tapping the name, read and search attachments, and choose Save to phone or Send… |
+| **Saved files** | Monitor transfers, open completed files, select, share, send to FTP, or delete |
+| **Rules** | Assign rules to favorites, edit them using icon actions, and configure them from searchable examples |
 | **Settings** | Manage sign-in, favorite channels, working folder, cache, FTP, and download policy |
 
-With an authorized session, Selection lets you choose a channel and load its files.
+With an authorized session, **Files** lets you choose a channel and load its files.
 
 Typical workflow:
 
-1. In **Selection**, tap the channel name or picture to choose a favorite. Choose the period under **Post**. With caching enabled, previously cached attachments appear immediately. Tap **Load files** or **Update** to fetch what is missing. Searching by filename preserves the selection of hidden files.
-2. Check the results, choosing **Show → Selected only**, **Selected and similar**, or **All files**. Selected items are always at the top, including those selected manually. Similar files are possible matches. The chosen view is retained.
-3. Select files and tap **Send…** to choose a destination.
-4. Downloads shows the complete files in the working folder: they can be shared, sent to FTP, opened, or deleted.
+1. In **Files**, tap the channel name or picture to choose a favorite. Choose the period below the channel name. With caching enabled, previously cached attachments appear immediately. Tap **Load files** or **Update** to fetch what is missing. Tap the magnifying glass to search by filename. Closing the search clears the query. Searching preserves the selection of hidden files.
+2. Open the filter menu at the top right and choose **Selected only**, **Selected and similar**, or **All files**. Selected items are always at the top, including those selected manually. Similar files are possible matches. The chosen view is retained.
+3. The same menu contains **Select all** and **Channel settings**. Select at least one file to show the total, **Save to phone** and **Send…**.
+4. **Saved files** shows the complete files in the working folder: they can be shared, sent to FTP, opened, or deleted.
 
-**Select all** and **Deselect all** affect all selectable attachments read from the channel, even when search and the view hide some of them. In Downloads they affect the entire local list. The Send menu uses the entire selection.
+**Select all** and **Deselect all** affect all selectable attachments read from the channel, even when search and the view hide some of them. In **Saved files** they affect the entire local list. The Send menu uses the entire selection.
 
 ### Post date range and cancelling a read
 
-The **Post** selector concerns the Telegram message date, independently of any dates in the filename:
+The period selector concerns the Telegram message date, independently of any dates in the filename:
 
 | Option | Posts read |
 |---|---|
@@ -125,7 +125,7 @@ The **Post** selector concerns the Telegram message date, independently of any d
 
 TgFM uses the phone’s time zone, including daylight saving time changes. **Today** and **Last 7 days** are relative to the current date. The calendar accepts dates from 1970 to 2037. If the end date precedes the start date, correct the range before reading.
 
-With caching turned off, opening a channel selects the default period from its profile. After choosing the dates, tap **Read** to read the whole period from Telegram. Results appear page by page. **Cancel operation** keeps the attachments already found in the list.
+With caching turned off, opening a channel selects the default period from its profile. After choosing the dates, tap **Load files** to read the whole period from Telegram. Results appear page by page. **Cancel operation** keeps the attachments already found in the list.
 
 To read a past period, TgFM uses `getChatMessageByDate` to reach the end date and reads backwards to the start date. The scan reads attachment metadata. Visible photos may load small previews.
 
@@ -133,8 +133,8 @@ To read a past period, TgFM uses `getChatMessageByDate` to reach the end date an
 
 In **Settings → Favorite channels**, tap the settings icon beside the channel or group, turn on **Cache attachment list** and tap **Save**. This option is off by default for each favorite.
 
-- In **Selection**, returning to the channel restores the last period read. Changing the period immediately shows cached attachments within the chosen dates, even offline. The list uses the current filters and photo cover settings.
-- Tap **Read** to fill in missing intervals. If the period includes today, TgFM also checks for posts published since the last read. Results appear as they arrive. If the read is interrupted, completed pages are available when you resume.
+- In **Files**, returning to the channel restores the last period read. Changing the period immediately shows cached attachments within the chosen dates, even offline. The list uses the current filters and photo cover settings.
+- Tap **Load files** to fill in missing intervals. If the period includes today, TgFM also checks for posts published since the last read. Results appear as they arrive. If the read is interrupted, completed pages are available when you resume.
 - Telegram’s confirmed deletions are removed from the enabled cache. If a transfer finds a deleted or replaced attachment, TgFM corrects the entry and drops the old file from the retry list. To check for other edits or deletions in older posts, reopen the favorite’s profile, choose **Refresh from Telegram** and select the period to read again.
 - Turning the option off keeps the list for the next time you enable it. **Clear cache** is available even with caching off if stored data exists. It clears the metadata and the periods read for that favorite and account. Files in the working folder and TDLib’s temporary transfer cache are managed separately.
 
@@ -144,23 +144,23 @@ When Telegram reports an edit to a cached post, TgFM updates its cached contents
 
 The channel profile lets you include associated cover files when transferring selected attachments.
 
-In **Filters**, tap a channel heading to collapse or expand its rules. The rule count and enabled count remain visible. **Collapse all / Expand all** controls all groups; collapsing a group does not disable its filters. The open/closed state survives screen changes and activity recreation.
+In **Rules**, tap a channel heading to collapse or expand its rules. The rule count and enabled count remain visible. **Collapse all / Expand all** controls all groups; collapsing a group does not disable its filters. The open/closed state survives screen changes and activity recreation.
 
 In **Settings → Favorite channels**, open the settings icon beside a favorite and enable **Photo covers**. The immediately preceding post can supply a cover for a document, audio file or video. Photos, stickers, Telegram animations and GIF or WebP documents can supply a still preview. For a multipart archive, the cover must precede its first published part. An intervening message breaks the association. For periods cached with an earlier version, choose **Refresh from Telegram** to recognize the new cover types.
 
-Tap the left column to select the file. Its cover shows the selection indicator. Files without covers use a standard checkbox in the same column. Tap the rest of the row to open the details. Images and covers have the same preview area at the top, with the filename and captions below. In cover mode, attachments used as covers are hidden from the list and excluded from automatic selection and Select all. Switching cover mode off shows them again immediately. Image details show the saved image or an available Telegram thumbnail, including for images posted as documents. This also works with photo covers turned off.
+Tap the left column to select the file. The square remains available even without a preview. A green border and check mark indicate selection. In **Files** and **Saved files**, tap the name to open the details, then tap the preview to view the image or cover full screen. Tap X or use Back to return to the details. Images and covers have the same preview area at the top, with the filename and captions below. In cover mode, attachments used as covers are hidden from the list and excluded from automatic selection and Select all. Switching cover mode off shows them again immediately. Image details show the saved image or an available Telegram thumbnail, including for images posted as documents. This also works with photo covers turned off.
 
-In **Downloads**, tap the thumbnail or checkbox on the left to select a file. Tap the name to see its details and preview at the original aspect ratio, open it, or delete it. When you save a document with its cover, TgFM keeps the image beside the file and shows a single row. An image named `magazine.pdf.cover.jpg` also serves as the cover of `magazine.pdf` when both are in the same folder.
+In **Saved files**, tap the thumbnail or checkbox on the left to select a file. **Open file** opens the document. **Delete cover** removes only the associated image. When you tap **Delete file** or the trash icon for multiple files, the confirmation includes associated covers by default. Clear the checkbox to keep them as separate images. When you save a document with its cover, TgFM keeps the image beside the file and shows a single row. An image named `magazine.pdf.cover.jpg` also serves as the cover of `magazine.pdf` when both are in the same folder.
 
 ## Favorite channels and groups
 
 Refreshing enumerates all TDLib pages of the main and archived lists and includes channels, supergroups, and basic groups; private chats are excluded. The value 100 is the size of a loading page, not the maximum number of favorites or results. The complete list is sorted by name and duplicates are removed.
 
-In **Settings → Favorite channels**, tap the channel picture to add or remove a favorite. A check mark identifies a favorite. Channels without a picture show their initial. In **Selection**, tap the name or picture to switch channels.
+In **Settings → Favorite channels**, tap the channel picture to add or remove a favorite. A check mark identifies a favorite. Channels without a picture show their initial. In **Files**, tap the name or picture to switch channels.
 
 Each new or edited rule must be assigned to a favorite in the editor. Suggestions from examples are assigned to the channel from which the attachments were read. Identical rules on different channels remain separate.
 
-Removing a favorite also deletes its attachment list cache and associated filters. If there are filters, a single confirmation shows their number; cancelling it changes nothing. With no associated filters, removal is immediate. Already downloaded files are not deleted. If the active channel is removed, the first remaining favorite is selected; if there are no favorites, choose a channel in Selection.
+Removing a favorite also deletes its attachment list cache and associated filters. If there are filters, a single confirmation shows their number; cancelling it changes nothing. With no associated filters, removal is immediate. Already downloaded files are not deleted. If the active channel is removed, the first remaining favorite is selected; if there are no favorites, choose a channel in **Files**.
 
 The settings icon beside each favorite opens its profile. **Photo covers** is off by default. Enable it to use the photo posted immediately before an attachment. **Default period** offers Today, Last 7 days or All files. Under **Archive sharing**, choose the general setting, the original archive or its contents. You can override this choice when confirming an individual transfer.
 
@@ -222,7 +222,7 @@ An unwanted variant may appear as Possible without being downloaded automaticall
 
 ### Configure from examples
 
-1. After reading a channel, open **Filters → From examples** and search for the desired names.
+1. After reading a channel, open **Rules → From examples** and search for the desired names.
 2. Mark multiple files as **Wanted** or **Unwanted**. Labels remain assigned even when the search hides the files; **Marked examples only** is available.
 3. Tap **Suggest common rules**.
 4. Check patterns, counts, the preview, and warnings, then confirm. The preview lists only files that would be automatically selected, without Possible, Not matching, or Excluded items.
@@ -233,7 +233,7 @@ Generation from examples looks for families of names with variable dates: **it d
 
 ### Select only PDFs
 
-Under **Filters → New rule**:
+Under **Rules → New rule**:
 
 1. Choose the favorite channel and give the rule a name, for example **PDF only**.
 2. Leave the action as **Inclusion**.
@@ -257,11 +257,11 @@ Changing folders closes and reopens TDLib without moving or deleting files in th
 
 ## Sharing and saving
 
-In **Selection → Send…**, choose **Save to phone**, **Share with an app**, or **Send to FTP server**. Completed downloads go to **Temporary**. Save moves them into **Saved**. When sharing, choose **Keep on device** to retain files in Saved. Android grants the receiving app read access. Leave temporary files available until the receiving app has finished reading them.
+In **Files**, tap **Save to phone** to save directly. **Send…** offers **Share with an app** and **Send to FTP server**. Completed downloads go to **Temporary**. Save moves them into **Saved**. When sharing, choose **Keep on device** to retain files in Saved. Android grants the receiving app read access. Leave temporary files available until the receiving app has finished reading them.
 
-In **Downloads**, switch between **Saved** and **Temporary** to open, send, or delete files. You can save files from Temporary without downloading them again.
+In **Saved files**, switch between **Saved** and **Temporary** to open, send, or delete files. You can save files from Temporary without downloading them again.
 
-### Save to FTP
+### Send to FTP server
 
 Under **Settings → FTP server**, configure the host, port, user, password, and an existing remote folder. Save changes before using **Check access**. Passive mode is used, with binary FTP or **Explicit FTPS (TLS)**. FTPS verifies the certificate chain and name; it does not automatically accept untrusted certificates. Plain FTP does not encrypt credentials or content. The check verifies login and folder access; it does not create remote files to test write access.
 
@@ -271,7 +271,7 @@ FTP reads the complete local file. **Keep on device** retains the items in Saved
 
 ## Archive contents
 
-In Selection, the volumes of a multipart archive appear as one item. When saving, sharing, or sending, choose the original or its contents. Saving the contents extracts individual files to Saved using available names. Sharing and FTP can read entries directly from complete local archives.
+In **Files**, the volumes of a multipart archive appear as one item. When saving, sharing, or sending, choose the original or its contents. Saving the contents extracts individual files to Saved using available names. Sharing and FTP can read entries directly from complete local archives.
 
 Supported naming conventions include `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7z.NNN` and `.zip.NNN`. Encrypted or unsupported archives can still be sent as originals. Actual format support depends on the bundled decoders.
 
@@ -472,3 +472,10 @@ With caching enabled, attachments you have already read appear as soon as you re
 - Tap **Sign in to Telegram** and follow the prompts for your phone number. The APK already includes TgFM’s API credentials.
 - Images and covers share the same large preview in file details. Stickers, animations, and GIF or WebP documents can also provide a still cover. To recognize these in periods already cached, use **Refresh from Telegram**.
 - When Telegram confirms that a post was deleted, TgFM updates the enabled cache. If a transfer finds a deleted or replaced attachment, TgFM updates the list and removes the old file from the retry queue. Reading can resume even if the post used as the last checkpoint has disappeared.
+
+### 1.6.0 - File management and full-screen previews
+
+- In **Files**, tap the magnifying glass to search by name. The filter menu brings together list views, **Select all** and **Channel settings**.
+- Select one or more files to see the total and available actions. **Save to phone** keeps the files on your device. **Send…** lets you share them with an app or send them to an FTP server.
+- In **Files** and **Saved files**, tap a filename to open its details, then tap the image or cover to view it full screen.
+- In **Saved files**, you can delete just the cover. When deleting one or more documents, clear the checkbox in the confirmation dialog to keep the covers as separate images.

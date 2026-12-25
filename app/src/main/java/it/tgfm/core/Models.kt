@@ -35,9 +35,34 @@ data class Downloaded(val path: String, val originalName: String, val mime: Stri
  val coverFor: String? = null, val miniature: String = "", val localCover: Downloaded? = null) {
  val name get() = java.io.File(path).name
  val isImage get() = mime.startsWith("image/", true) || name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT) in imageExtensions
- val previewFile get() = localCover ?: takeIf { isImage || coverFor != null }
  private companion object {
   val imageExtensions = setOf("jpg","jpeg","png","gif","webp","bmp","heic","heif","avif","tiff","tif")
+ }
+}
+
+/** Resolve once with the same priority for thumbnails, details and full-screen previews. */
+data class FilePreview(val image: CoverImage, val localPath: String?)
+
+fun filePreview(local: Downloaded?, attachment: Attachment? = null, showCovers: Boolean = true): FilePreview? {
+ val image = attachment?.imagePreview
+ val useImage = image != null || local?.isImage == true || local?.coverFor != null
+ val source = when {
+  useImage -> local
+  showCovers -> local?.localCover
+  else -> null
+ }
+ val remote = image ?: attachment?.cover?.takeIf { showCovers && !useImage }
+ val preview = remote ?: source?.let { CoverImage(miniature = it.miniature) } ?: return null
+ return FilePreview(preview, source?.path)
+}
+
+data class LocalDeletion(val files: List<Downloaded>, val coverOnly: Boolean = false) {
+ init { require(files.isNotEmpty() && (!coverOnly || (files.size == 1 && files.first().localCover != null))) }
+ val covers = files.mapNotNull { it.localCover }.distinctBy { it.path }
+ fun targets(includeCovers: Boolean): List<Downloaded> = when {
+  coverOnly -> covers
+  includeCovers -> (files + covers).distinctBy { it.path }
+  else -> files
  }
 }
 

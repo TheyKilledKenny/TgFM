@@ -1,11 +1,13 @@
 package it.tgfm.ui
 
+import kotlinx.coroutines.launch
 import it.tgfm.R
 import it.tgfm.Words
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.tgfm.core.*
 import it.tgfm.data.RuleJson
@@ -55,7 +58,7 @@ import java.time.format.DateTimeFormatter
  var ftpPath by rememberSaveable { mutableStateOf("") }
  var archiveContents by rememberSaveable { mutableStateOf(false) }
  var shareKeep by rememberSaveable { mutableStateOf(false) }
- var sendMenu by remember { mutableStateOf(false) }
+ var sendMenu by remember(s.tab, s.channel?.id) { mutableStateOf(false) }
  var pickerQuery by rememberSaveable { mutableStateOf("") }
  var ftpKeep by rememberSaveable { mutableStateOf(false) }
  val listState = remember(s.tab, settingsPage, examplesPage, if (s.tab == AppTab.SELECTION.ordinal) s.channel?.id else null) { LazyListState() }
@@ -64,13 +67,14 @@ import java.time.format.DateTimeFormatter
  var selectionQuery by rememberSaveable(s.channel?.id) { mutableStateOf("") }
  var profileId by rememberSaveable { mutableStateOf<Long?>(null) }
  var removeFavoriteId by rememberSaveable { mutableStateOf<Long?>(null) }
- var viewMenuExpanded by remember { mutableStateOf(false) }
+ var searchOpen by rememberSaveable(s.channel?.id) { mutableStateOf(false) }
+ val scope = rememberCoroutineScope()
  val selectionFiles = remember(s.attachments, s.selected, s.activeRules, s.attachmentView, selectionQuery) {
   AttachmentViews.visible(s.attachments, s.selected, s.activeRules, s.attachmentView).filter { ListSearch.matches(it.name, selectionQuery) }
  }
  var editJson by rememberSaveable { mutableStateOf<String?>(null) }
  var confirmJson by rememberSaveable { mutableStateOf<String?>(null) }
- var deleteFiles by remember { mutableStateOf<List<Downloaded>?>(null) }
+ var deletion by remember { mutableStateOf<LocalDeletion?>(null) }
  var editFtp by remember { mutableStateOf(false) }
  var confirmAction by rememberSaveable { mutableStateOf("") }
  fun confirmTransfer(action: String, local: Boolean) {
@@ -129,19 +133,26 @@ import java.time.format.DateTimeFormatter
   labelSmall = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
  ), colorScheme = lightColorScheme(primary = Color(0xFF006C67), secondary = Color(0xFF486462), background = Color(0xFFF5F8F7), surface = Color(0xFFF5F8F7))) {
   Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-   TopAppBar(title = { Column { Text("TgFM", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(pageTitle, style = MaterialTheme.typography.titleLarge) } },
+   if (s.tab == AppTab.SELECTION.ordinal && !hasBack) {
+    FilesHeader(vm, s, onChoose = { selectedChannelMenu = true }, onSettings = { profileId = s.channel?.id },
+     onSearch = {
+      searchOpen = !searchOpen
+      if (!searchOpen) selectionQuery = ""
+      scope.launch { listState.scrollToItem(0) }
+     }, onView = { vm.attachmentView(it); scope.launch { listState.scrollToItem(0) } })
+   } else TopAppBar(title = { Column { Text("TgFM", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(pageTitle, style = MaterialTheme.typography.titleLarge) } },
     navigationIcon = { if (hasBack) IconButton(onClick = back) { Icon(UiIcons.Back, Words.get(R.string.back)) } })
   }, bottomBar = {
    Column {
     if (editJson == null && !editFtp) when (s.tab) {
-     AppTab.SELECTION.ordinal -> CommandBar(Words.get(R.string.selected, s.selected.size, sizeLabel(s.attachments.filter { it.key in s.selected }.sumOf { it.size }))) {
-      SendMenu(s.selected.isNotEmpty() && !s.busy, sendMenu, { sendMenu = it },
-       { confirmTransfer("download", false) }, { confirmTransfer("share", false) }, { openFtp(false) })
+     AppTab.SELECTION.ordinal -> if (s.selected.isNotEmpty()) CommandBar(Words.get(R.string.selected, s.selected.size, sizeLabel(s.attachments.filter { it.key in s.selected }.sumOf { it.size }))) {
+      CommandButton(Words.get(R.string.save_to_phone), !s.busy, Modifier.weight(1f)) { confirmTransfer("download", false) }
+      SendMenu(!s.busy, sendMenu, { sendMenu = it }, null, { confirmTransfer("share", false) }, { openFtp(false) }, Modifier.weight(1f))
      }
      AppTab.DOWNLOADS.ordinal -> CommandBar(Words.get(R.string.selected, s.downloadedSelection.size, sizeLabel(s.downloads.filter { it.path in s.downloadedSelection }.sumOf { it.size }))) {
       SendMenu(s.downloadedSelection.isNotEmpty() && !s.busy, sendMenu, { sendMenu = it },
        if (s.temporaryView) ({ confirmTransfer("save-local", true) }) else null, { confirmTransfer("share-local", true) }, { openFtp(true) })
-      IconButton(onClick = { deleteFiles = vm.selectedDownloads() }, enabled = !s.busy && s.downloadedSelection.isNotEmpty()) { Icon(UiIcons.Delete, Words.get(R.string.delete_selected), tint = if (!s.busy && s.downloadedSelection.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)) }
+      IconButton(onClick = { vm.selectedDownloads().takeIf { it.isNotEmpty() }?.let { deletion = LocalDeletion(it) } }, enabled = !s.busy && s.downloadedSelection.isNotEmpty()) { Icon(UiIcons.Delete, Words.get(R.string.delete_selected), tint = if (!s.busy && s.downloadedSelection.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)) }
      }
      AppTab.FILTERS.ordinal -> if (reviewExamples) CommandBar {
       CommandButton(Words.get(R.string.confirm_and_save), !s.busy && learning.rules.isNotEmpty(), Modifier.weight(1f)) { vm.saveLearnedRules(learning.rules); reviewExamples = false; examplesPage = false }
@@ -404,52 +415,30 @@ import java.time.format.DateTimeFormatter
        }
       }
       AppTab.SELECTION.ordinal -> {
-       item {
-        Text(Words.get(R.string.channel_or_group), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box {
-         TextButton(onClick = { selectedChannelMenu = true }, enabled = !s.busy, contentPadding = PaddingValues(0.dp), modifier = Modifier.fillMaxWidth()) {
-          s.channel?.let { ChannelAvatar(it, vm, Modifier.size(38.dp)); Spacer(Modifier.width(10.dp)) }
-          Text(s.channel?.title ?: Words.get(R.string.choose_a_favorite), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-          Icon(UiIcons.Down, Words.get(R.string.switch_favorite_channel))
-         }
-
-        }
-        s.channel?.let { channel -> TextButton(onClick = { profileId = channel.id }, enabled = !s.busy) { Text(Words.get(R.string.channel_settings)) } }
-        if (s.channel?.profile?.cacheAttachments != true && s.connection !in setOf(R.string.connected, R.string.updating)) Text(Words.get(R.string.previously_read_attachments_are_available, Words.get(s.connection)), style = MaterialTheme.typography.labelSmall)
-       }
-       item { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
        item { PostPeriodSelector(s.postPeriod, vm::postPeriod, enabled = !s.busy) {
-        Button(onClick = vm::scan, enabled = !s.busy && s.auth == "authorizationStateReady" && s.channel != null && s.postPeriod.error() == null) { Text(Words.get(if (s.scannedPeriod?.first == s.postPeriod) R.string.update_list else R.string.load_files)) }
-       } }
-       val scanned = s.scannedPeriod
-       if (scanned != null && scanned.first != s.postPeriod) item { Text(Words.get(R.string.load_new_period)) }
-       else if (scanned != null && s.channel?.profile?.cacheAttachments != true) item {
-        Text("${if (s.scanComplete) Words.get(R.string.scan_complete) else Words.get(R.string.partial_scan)} · ${scanned.first.description(scanned.second)}", style = MaterialTheme.typography.labelSmall)
-       }
-       item { HorizontalDivider(Modifier.padding(vertical = 6.dp)) }
-       item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(Words.get(R.string.show), style = MaterialTheme.typography.bodyMedium)
-        Box(Modifier.weight(1f)) {
-         TextButton(onClick = { viewMenuExpanded = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = .06f))) {
-          Text(viewLabel(s.attachmentView), Modifier.weight(1f)); Icon(UiIcons.Down, null, Modifier.size(20.dp))
-         }
-         DropdownMenu(expanded = viewMenuExpanded, onDismissRequest = { viewMenuExpanded = false }) {
-          AttachmentView.entries.forEach { view -> DropdownMenuItem(text = { Text(viewLabel(view)) }, onClick = { vm.attachmentView(view); viewMenuExpanded = false }) }
-         }
+        TextButton(onClick = vm::scan, enabled = !s.busy && s.auth == "authorizationStateReady" && s.channel != null && s.postPeriod.error() == null) {
+         Text(Words.get(if (s.scannedPeriod?.first == s.postPeriod) R.string.update_list else R.string.load_files))
         }
        } }
-       item { SearchField(selectionQuery, { selectionQuery = it }, Words.get(R.string.search)) }
-       item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(Words.get(R.string.shown_read, selectionFiles.size, s.attachments.size), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        val allSelected = s.attachments.isNotEmpty() && s.selected.size == s.attachments.size
-        TextButton(onClick = { vm.selectAll(false, !allSelected) }, enabled = !s.busy && s.attachments.isNotEmpty()) { Text(if (allSelected) Words.get(R.string.deselect_all) else Words.get(R.string.select_all)) }
-       } }
+       if (searchOpen) item { SearchField(selectionQuery, { selectionQuery = it }, Words.get(R.string.search)) }
+       if (s.attachmentView != AttachmentView.ALL) item {
+        TextButton(onClick = { vm.attachmentView(AttachmentView.ALL) }) {
+         Text(viewLabel(s.attachmentView))
+         Icon(UiIcons.Close, Words.get(R.string.show_all_files))
+        }
+       }
+       val scanned = s.scannedPeriod
+       if (s.channel?.profile?.cacheAttachments != true && scanned != null && !s.busy && s.attachments.isNotEmpty()) {
+        if (scanned.first != s.postPeriod) item { Text(Words.get(R.string.load_new_period)) }
+        else if (!s.scanComplete) item { Text(Words.get(R.string.partial_scan), style = MaterialTheme.typography.labelSmall) }
+       }
        if (selectionFiles.isEmpty() && !s.previewPending && s.postPeriod.error() == null) item { Text(when {
         s.attachments.isEmpty() && s.channel?.profile?.cacheAttachments == true -> Words.get(when {
          s.scanComplete -> R.string.no_attachments_in_period
          s.scannedPeriod != null -> R.string.period_partially_read
          else -> R.string.period_not_read
         })
+        s.attachments.isEmpty() && scanned != null && scanned.first != s.postPeriod -> Words.get(R.string.load_new_period)
         s.attachments.isEmpty() && s.scanComplete -> Words.get(R.string.no_attachments_available)
         s.attachments.isEmpty() && s.scannedPeriod != null && !s.busy -> Words.get(R.string.cache_partial)
         s.attachments.isEmpty() -> Words.get(R.string.no_attachments_read_yet)
@@ -458,18 +447,19 @@ import java.time.format.DateTimeFormatter
         else -> Words.get(R.string.no_selected_or_similar_files_choose_show)
        }) }
        items(selectionFiles, key = { it.key }) { a ->
-        val match = FilterEngine.classify(a, s.activeRules)
-        val selected = a.key in s.selected
-        val cover = a.cover?.takeIf { s.showCovers && (it.fileId != 0 || it.remoteId.isNotEmpty() || it.miniature.isNotBlank()) }
-        val preview = cover ?: a.imagePreview
-        val local = s.downloads.firstOrNull { a.matchesSource(it.sourceKey) }
+        val cover = a.cover?.takeIf { s.showCovers }
+        val type = when {
+         a.category == Category.ANIMATION || a.category == Category.STICKER -> a.category.label
+         a.imagePreview != null -> Words.get(R.string.image)
+         else -> null
+        }
+        val date = if (a.date > 0) DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Words.locale).format(Date(a.date * 1000)) else null
         FileListRow(vm, a.name, a.caption.ifBlank { cover?.caption.orEmpty() },
-         sizeLabel(a.size) + if (a.date > 0) " · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Words.locale).format(Date(a.date * 1000)) else "",
-         preview, if (cover == null) local?.previewFile?.path else local?.localCover?.path, selected, !s.busy,
-         "attachment:${a.key}", { vm.toggle(a.key) }, { attachmentDetails = a }) { MatchIcon(match) }
+         listOfNotNull(type, sizeLabel(a.size), date).joinToString(" · "),
+         s.previewFor(a),
+         a.key in s.selected, !s.busy, "attachment:${a.key}", { vm.toggle(a.key) }, { attachmentDetails = a })
         HorizontalDivider()
        }
-       item { ExpandableInfo(Words.get(R.string.manual_selection_and_details)) { Text(Words.get(R.string.manual_selection_applies_to_this_operation_and), style = MaterialTheme.typography.bodySmall) } }
       }
       AppTab.DOWNLOADS.ordinal -> {
        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -487,9 +477,8 @@ import java.time.format.DateTimeFormatter
        } }
        if (s.downloads.isEmpty()) item { Text(Words.get(R.string.the_downloads_folder_is_empty)) }
        items(s.downloads, key = { it.path }) { file ->
-        val preview = file.previewFile
         FileListRow(vm, file.name, "", "${java.io.File(file.path).extension.uppercase().ifBlank { file.mime }} · ${sizeLabel(file.size)}",
-         preview?.let { CoverImage(miniature = it.miniature) }, preview?.path, file.path in s.downloadedSelection, !s.busy,
+         filePreview(file), file.path in s.downloadedSelection, !s.busy,
          "download:${file.path}", { vm.toggle(file.path, true) }, { localDetails = file })
         HorizontalDivider()
        }
@@ -518,35 +507,29 @@ import java.time.format.DateTimeFormatter
    confirmButton = { TextButton(onClick = { vm.confirmSpace(true) }) { Text(Words.get(R.string.action_continue)) } },
    dismissButton = { TextButton(onClick = { vm.confirmSpace(false) }) { Text(Words.get(R.string.cancel)) } }) }
   localDetails?.let { file ->
-   AlertDialog(onDismissRequest = { localDetails = null }, title = { Text(Words.get(R.string.file_details)) },
-    text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-     file.previewFile?.let { preview ->
-      val maxHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .5f
-      CoverThumbnail(CoverImage(miniature = preview.miniature), vm, Modifier.fillMaxWidth().heightIn(max = maxHeight),
-       description = preview.name, localPath = preview.path, fitPreviewToImage = true,
-       fallback = { Text(Words.get(R.string.no_image_preview)) })
-     }
-     Text(file.name, fontWeight = FontWeight.SemiBold)
-     Text(listOf(file.mime, sizeLabel(file.size)).filter { it.isNotBlank() }.joinToString(" · "))
-     file.localCover?.let { Text(it.name, style = MaterialTheme.typography.bodySmall) }
-     IconButton(onClick = { localDetails = null; deleteFiles = listOf(file) }, enabled = !s.busy) {
-      Icon(UiIcons.Delete, Words.get(R.string.delete, file.name), tint = MaterialTheme.colorScheme.error)
-     }
-    } }, confirmButton = { TextButton(onClick = { localDetails = null; onShare(file) }) { Text(Words.get(R.string.open, file.name)) } },
-    dismissButton = { TextButton(onClick = { localDetails = null }) { Text(Words.get(R.string.close)) } })
-  }
-  attachmentDetails?.let { a -> AlertDialog(onDismissRequest = { attachmentDetails = null }, title = { Text(Words.get(R.string.file_details)) }, text = {
-   Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    val image = a.imagePreview
-    val cover = a.cover.takeIf { s.showCovers }
-    (image ?: cover)?.let { preview ->
-     val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-     CoverThumbnail(preview, vm, Modifier.fillMaxWidth().heightIn(max = screenHeight * 0.5f), fitPreviewToImage = true,
-      description = if (image != null) a.name else Words.get(R.string.cover_from_previous_message),
-      localPath = if (image != null) s.downloads.firstOrNull { a.matchesSource(it.sourceKey) }?.path else null,
-      fallback = { Text(Words.get(R.string.no_image_preview), style = MaterialTheme.typography.bodySmall) })
+   FileDetails(vm, file.name, filePreview(file), close = { localDetails = null },
+    action = { Button(onClick = { localDetails = null; onShare(file) }) { Text(Words.get(R.string.open_file)) } }) {
+    Text(listOf(file.mime, sizeLabel(file.size)).filter { it.isNotBlank() }.joinToString(" · "))
+    HorizontalDivider()
+    if (file.localCover != null) DeleteAction(Words.get(R.string.delete_cover), !s.busy) {
+     localDetails = null
+     deletion = LocalDeletion(listOf(file), coverOnly = true)
     }
-    Text(a.name, fontWeight = FontWeight.SemiBold)
+    DeleteAction(Words.get(R.string.delete_file), !s.busy) {
+     localDetails = null
+     deletion = LocalDeletion(listOf(file))
+    }
+   }
+  }
+  attachmentDetails?.let { a ->
+   FileDetails(vm, a.name, s.previewFor(a), close = { attachmentDetails = null },
+    action = {
+     TextButton(enabled = !s.busy && s.channel?.id == a.chatId, onClick = {
+      attachmentDetails = null
+      similarKey = a.key
+     }) { Text(Words.get(R.string.select_similar)) }
+    }) {
+    val cover = a.cover.takeIf { s.showCovers }
     Text("${a.category.label} · .${a.extension} · ${sizeLabel(a.size)}")
     if (a.date > 0) Text(DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, Words.locale).format(Date(a.date * 1000)))
     Text(FilterEngine.classify(a, s.activeRules).label)
@@ -556,12 +539,7 @@ import java.time.format.DateTimeFormatter
     }
     if (a.caption.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer { Text(a.caption) }
    }
-  }, dismissButton = {
-   TextButton(enabled = !s.busy && s.channel?.id == a.chatId, onClick = {
-    attachmentDetails = null
-    similarKey = a.key
-   }) { Text(Words.get(R.string.select_similar)) }
-  }, confirmButton = { TextButton(onClick = { attachmentDetails = null }) { Text(Words.get(R.string.close)) } }) }
+  }
   similarKey?.let { key ->
    s.attachments.firstOrNull { it.key == key }?.let { file ->
     SimilarFilesDialog(file, s, { similarKey = null }) { rule ->
@@ -589,10 +567,12 @@ import java.time.format.DateTimeFormatter
     confirmButton = { TextButton(onClick = { removeFavoriteId = null; vm.removeFavorite(favorite) }, enabled = !s.busy) { Text(Words.get(R.string.remove)) } },
     dismissButton = { TextButton(onClick = { removeFavoriteId = null }) { Text(Words.get(R.string.cancel)) } })
   }
-  deleteFiles?.let { files -> AlertDialog(onDismissRequest = { deleteFiles = null }, title = { Text(Words.count(R.plurals.delete_selected_local_files, files.size)) },
-   text = { Text(Words.get(R.string.files_will_be_deleted_from_the_working)) },
-   confirmButton = { TextButton(onClick = { vm.deleteDownloads(files); deleteFiles = null }, enabled = !s.busy) { Text(Words.get(R.string.delete_detail), color = MaterialTheme.colorScheme.error) } },
-   dismissButton = { TextButton(onClick = { deleteFiles = null }) { Text(Words.get(R.string.cancel)) } }) }
+  deletion?.let { request ->
+   ConfirmLocalDeletion(request, s.busy, dismiss = { deletion = null }) { targets ->
+    vm.deleteDownloads(targets)
+    deletion = null
+   }
+  }
   s.ftpOverwrite?.let { prompt ->
    AlertDialog(onDismissRequest = vm::declineFtpOverwrite, title = { Text(Words.get(R.string.ftp_file_exists)) },
     text = { Text(prompt.path) },
@@ -649,33 +629,150 @@ import java.time.format.DateTimeFormatter
  }
 }
 
+private fun UiState.previewFor(file: Attachment): FilePreview? =
+ filePreview(downloads.firstOrNull { file.matchesSource(it.sourceKey) }, file, showCovers)
+
+@Composable private fun FileDetails(vm: AppViewModel, name: String, preview: FilePreview?,
+ close: () -> Unit, action: @Composable () -> Unit, details: @Composable ColumnScope.() -> Unit) {
+ var enlarged by rememberSaveable(name) { mutableStateOf(false) }
+ if (enlarged && preview != null) {
+  androidx.compose.ui.window.Dialog(onDismissRequest = { enlarged = false },
+   properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+   Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    CoverThumbnail(preview.image, vm, Modifier.fillMaxSize(),
+     description = name, localPath = preview.localPath,
+     fallback = { Text(Words.get(R.string.no_image_preview), color = Color.White) })
+    IconButton(onClick = { enlarged = false }, modifier = Modifier.align(Alignment.TopEnd)
+     .background(Color.Black.copy(alpha = .65f), MaterialTheme.shapes.large)) {
+     Icon(UiIcons.Close, Words.get(R.string.close), tint = Color.White)
+    }
+   }
+  }
+  return
+ }
+ AlertDialog(onDismissRequest = close,
+  title = { Row(verticalAlignment = Alignment.CenterVertically) {
+   Text(Words.get(R.string.file_details), Modifier.weight(1f))
+   IconButton(onClick = close) { Icon(UiIcons.Close, Words.get(R.string.close)) }
+  } },
+  text = {
+   Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (preview != null) {
+     val limit = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .33f
+     CoverThumbnail(preview.image, vm,
+      Modifier.fillMaxWidth().heightIn(max = limit).clickable(onClickLabel = Words.get(R.string.full_preview)) { enlarged = true },
+      description = name, localPath = preview.localPath, fitPreviewToImage = true,
+      fallback = { Text(Words.get(R.string.no_image_preview)) })
+    }
+    Text(name, fontWeight = FontWeight.SemiBold)
+    details()
+   }
+  },
+  confirmButton = action,
+  dismissButton = { TextButton(onClick = close) { Text(Words.get(R.string.close)) } })
+}
+
+@Composable private fun DeleteAction(label: String, enabled: Boolean, action: () -> Unit) {
+ TextButton(onClick = action, enabled = enabled,
+  colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+  Icon(UiIcons.Delete, null)
+  Spacer(Modifier.width(8.dp))
+  Text(label)
+ }
+}
+
+@Composable private fun ConfirmLocalDeletion(request: LocalDeletion, busy: Boolean, dismiss: () -> Unit,
+ confirm: (List<Downloaded>) -> Unit) {
+ var includeCovers by remember(request) { mutableStateOf(true) }
+ AlertDialog(onDismissRequest = dismiss,
+  title = { Text(if (request.coverOnly) Words.get(R.string.delete_cover_title)
+   else Words.count(R.plurals.delete_selected_local_files, request.files.size)) },
+  text = {
+   Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    request.files.singleOrNull()?.let { Text(it.name, fontWeight = FontWeight.Medium) }
+    Text(Words.get(if (request.coverOnly) R.string.delete_cover_only else R.string.files_will_be_deleted_from_the_working))
+    if (!request.coverOnly && request.covers.isNotEmpty()) {
+     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includeCovers,
+      role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { includeCovers = it }),
+      verticalAlignment = Alignment.CenterVertically) {
+      Checkbox(checked = includeCovers, onCheckedChange = null)
+      Spacer(Modifier.width(8.dp))
+      Text(Words.count(R.plurals.also_delete_covers, request.covers.size))
+     }
+    }
+   }
+  },
+  confirmButton = { TextButton(onClick = { confirm(request.targets(includeCovers)) }, enabled = !busy) {
+   Text(Words.get(R.string.delete_detail), color = MaterialTheme.colorScheme.error)
+  } },
+  dismissButton = { TextButton(onClick = dismiss) { Text(Words.get(R.string.cancel)) } })
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun FilesHeader(vm: AppViewModel, state: UiState, onChoose: () -> Unit, onSettings: () -> Unit,
+ onSearch: () -> Unit, onView: (AttachmentView) -> Unit) {
+ var expanded by remember { mutableStateOf(false) }
+ val channel = state.channel
+ TopAppBar(title = {
+  TextButton(onClick = onChoose, enabled = !state.busy) {
+   if (channel != null) {
+    ChannelAvatar(channel, vm)
+    Spacer(Modifier.width(8.dp))
+   }
+   Text(channel?.title ?: Words.get(R.string.choose_a_favorite), Modifier.weight(1f, fill = false),
+    maxLines = 1, overflow = TextOverflow.Ellipsis)
+   Icon(UiIcons.Down, Words.get(R.string.switch_favorite_channel))
+  }
+ }, actions = {
+  IconButton(onClick = onSearch) { Icon(UiIcons.Search, Words.get(R.string.search)) }
+  Box {
+   IconButton(onClick = { expanded = true }) { Icon(UiIcons.Filters, Words.get(R.string.show)) }
+   DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+    AttachmentView.entries.forEach { view ->
+     DropdownMenuItem(text = { Text(viewLabel(view)) },
+      trailingIcon = { if (view == state.attachmentView) Icon(UiIcons.Check, null) },
+      modifier = Modifier.semantics { selected = view == state.attachmentView },
+      onClick = { expanded = false; onView(view) })
+    }
+    HorizontalDivider()
+    val all = state.attachments.isNotEmpty() && state.selected.size == state.attachments.size
+    DropdownMenuItem(text = { Text(Words.get(if (all) R.string.deselect_all else R.string.select_all)) },
+     enabled = !state.busy && state.attachments.isNotEmpty(),
+     onClick = { expanded = false; vm.selectAll(false, !all) })
+    DropdownMenuItem(text = { Text(Words.get(R.string.channel_settings)) },
+     enabled = !state.busy && state.favorites.any { it.id == channel?.id },
+     onClick = { expanded = false; onSettings() })
+   }
+  }
+ })
+}
+
 @Composable private fun FileListRow(vm: AppViewModel, name: String, summary: String, metadata: String,
- preview: CoverImage?, localPath: String?, selected: Boolean, enabled: Boolean, tag: String,
- select: () -> Unit, open: () -> Unit, indicator: @Composable () -> Unit = {}) {
- Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-  .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .055f) else Color.Transparent).testTag(tag)) {
-  Box(Modifier.width(58.dp).fillMaxHeight().heightIn(min = 48.dp)
+ preview: FilePreview?, selected: Boolean, enabled: Boolean, tag: String,
+ select: () -> Unit, open: () -> Unit) {
+ Row(Modifier.fillMaxWidth()
+  .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .055f) else Color.Transparent).testTag(tag),
+  verticalAlignment = Alignment.CenterVertically) {
+  Box(Modifier.size(64.dp).padding(3.dp)
+   .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
    .toggleable(value = selected, enabled = enabled, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { select() })
    .semantics { contentDescription = Words.get(R.string.select, name) }.padding(3.dp), contentAlignment = Alignment.Center) {
-   if (preview != null || localPath != null) CoverThumbnail(preview ?: CoverImage(), vm, Modifier.fillMaxSize(), name, localPath = localPath)
-   Box(Modifier.align(if (preview == null && localPath == null) Alignment.Center else Alignment.BottomEnd)
-    .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.extraSmall)) { Checkbox(selected, null, enabled = enabled) }
+   if (preview != null) CoverThumbnail(preview.image, vm, Modifier.fillMaxSize(), null, localPath = preview.localPath)
+   if (selected) Icon(UiIcons.Check, null, Modifier.align(Alignment.BottomEnd)
+    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall).size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
   }
   Column(Modifier.weight(1f).heightIn(min = 48.dp).clickable(onClickLabel = Words.get(R.string.open_preview), onClick = open)
    .padding(horizontal = 8.dp, vertical = 5.dp), verticalArrangement = Arrangement.Center) {
    Text(name, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
    if (summary.isNotBlank()) Text(summary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-   Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(metadata, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-    indicator()
-   }
+   Text(metadata, style = MaterialTheme.typography.labelSmall)
   }
  }
 }
 
-@Composable private fun SendMenu(enabled: Boolean, expanded: Boolean, expand: (Boolean) -> Unit, save: (() -> Unit)?, share: () -> Unit, ftp: () -> Unit) {
- Box {
-  CommandButton(Words.get(R.string.send_files), enabled, Modifier.fillMaxWidth(.8f)) { expand(true) }
+@Composable private fun SendMenu(enabled: Boolean, expanded: Boolean, expand: (Boolean) -> Unit, save: (() -> Unit)?, share: () -> Unit, ftp: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(.8f)) {
+ Box(modifier) {
+  CommandButton(Words.get(R.string.send_files), enabled, Modifier.fillMaxWidth()) { expand(true) }
   DropdownMenu(expanded, onDismissRequest = { expand(false) }) {
    if (save != null) DropdownMenuItem(text = { Text(Words.get(R.string.save_to_phone)) }, onClick = { expand(false); save() })
    DropdownMenuItem(text = { Text(Words.get(R.string.share_with_app)) }, onClick = { expand(false); share() })
@@ -781,7 +878,6 @@ private fun ruleSummary(r: Rule) = listOfNotNull(r.template.takeIf { it.isNotBla
  var picker by rememberSaveable { mutableStateOf<String?>(null) }
  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-   Text("Post", style = MaterialTheme.typography.bodyMedium)
    Box(Modifier.weight(1f)) {
     TextButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("post-period")) { Text(value.mode.label, Modifier.weight(1f)); Icon(UiIcons.Down, null, Modifier.size(20.dp)) }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

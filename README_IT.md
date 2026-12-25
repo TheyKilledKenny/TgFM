@@ -16,14 +16,14 @@ Android 8.0 o successivo · ARM64
 
 ## Cosa puoi farci
 
-**Porta i tuoi giochi sulla console.** Carica le tue ROM di backup in un canale privato. Per riconoscere ogni gioco dalla copertina, pubblica la foto nel messaggio subito prima del file e attiva **Foto di copertina** per quel canale in TgFM. Quando vuoi giocare, scegli il titolo e tocca **Salva su FTP** per inviarlo alla console. Ti basta configurare in TgFM il server FTP della console e tenerlo attivo durante il trasferimento.
+**Porta i tuoi giochi sulla console.** Carica le tue ROM di backup in un canale privato. Per riconoscere ogni gioco dalla copertina, pubblica la foto nel messaggio subito prima del file e attiva **Foto di copertina** per quel canale in TgFM. Quando vuoi giocare, scegli il titolo e tocca **Invia… → Invia al server FTP** per inviarlo alla console. Ti basta configurare in TgFM il server FTP della console e tenerlo attivo durante il trasferimento.
 
 - **Libri e studio.** In un gruppo universitario pieno di allegati, imposta un filtro per i PDF e scegli le dispense da portare sul tablet.
 - **Musica.** Raccogli spartiti, basi e registrazioni nel canale della band. Prima delle prove, seleziona gli spartiti in scaletta e condividili in un solo passaggio.
 - **Lavoro.** Tieni un canale per ogni commessa. A fine settimana scegli **Ultimi 7 giorni** e manda i rapporti al server FTP dell’ufficio.
 - **Stampa 3D.** Pubblica una foto del pezzo subito prima del file STL. Con le copertine attive puoi scegliere il modello dalla foto, anche quando il nome del file dice poco.
 
-**Per iniziare**, aggiungi un canale ai preferiti, apri **Selezione**, scegli il periodo e tocca **Leggi**. Se lo consulti spesso, attiva **Memorizza elenco allegati** nel suo profilo. La prossima volta vedrai subito i file già elencati, anche offline. Premi **Leggi** per cercare le novità.
+**Per iniziare**, aggiungi un canale ai preferiti, apri **File**, scegli il periodo e tocca **Carica i file**. Se lo consulti spesso, attiva **Memorizza elenco allegati** nel suo profilo. La prossima volta vedrai subito i file già elencati, anche offline. Premi **Aggiorna** per cercare le novità.
 
 ## Indice
 
@@ -95,25 +95,25 @@ Il menu segue questo ordine:
 
 | Area | Operazioni principali |
 |---|---|
-| **Selezione** | Cambiare canale fra i preferiti toccandone il nome, leggere gli allegati, cercarli e scegliere Salva, Condividi o Salva su FTP |
-| **Download** | Seguire i trasferimenti, aprire i file completati, selezionare, condividere, inviare a FTP o eliminare |
-| **Filtri** | Assegnare regole ai preferiti, modificarle con azioni a icone e configurarle da esempi ricercabili |
+| **File** | Cambiare canale fra i preferiti toccandone il nome, leggere gli allegati, cercarli e scegliere Salva sul telefono o Invia… |
+| **File salvati** | Seguire i trasferimenti, aprire i file completati, selezionare, condividere, inviare a FTP o eliminare |
+| **Regole** | Assegnare regole ai preferiti, modificarle con azioni a icone e configurarle da esempi ricercabili |
 | **Configura** | Gestire accesso, canali preferiti, cartella di lavoro, cache, FTP e politica sui download |
 
-Con una sessione autorizzata, Selezione permette di scegliere un canale e caricarne i file.
+Con una sessione autorizzata, **File** permette di scegliere un canale e caricarne i file.
 
 Flusso abituale:
 
-1. In **Selezione**, toccare il nome o l’immagine del canale per scegliere un preferito. Scegliere il periodo in **Post**. Con la cache attiva compaiono subito gli allegati già memorizzati. Premere **Carica i file** o **Aggiorna** per recuperare quelli mancanti. La ricerca per nome mantiene selezionati anche i file nascosti.
-2. Verificare i risultati, scegliendo **Mostra → Solo selezionati**, **Selezionati e affini** oppure **Tutti i file**. I selezionati sono sempre in alto, anche se selezionati manualmente; Affini indica le corrispondenze Possibili. La vista scelta viene conservata.
-3. Seleziona i file e premi **Invia…** per scegliere la destinazione.
-4. In Download sono disponibili i file completi della cartella di lavoro: condivisione, FTP, apertura ed eliminazione.
+1. In **File**, toccare il nome o l’immagine del canale per scegliere un preferito. Scegliere il periodo sotto il nome del canale. Con la cache attiva compaiono subito gli allegati già memorizzati. Premere **Carica i file** o **Aggiorna** per recuperare quelli mancanti. La lente apre la ricerca per nome. Chiuderla cancella la ricerca. La ricerca mantiene selezionati anche i file nascosti.
+2. Nel menu filtro in alto a destra, scegliere **Solo selezionati**, **Selezionati e affini** oppure **Tutti i file**. I selezionati sono sempre in alto, anche se selezionati manualmente; Affini indica le corrispondenze Possibili. La vista scelta viene conservata.
+3. Lo stesso menu contiene **Seleziona tutti** e **Impostazioni canale**. Selezionando almeno un file appare la barra con il totale, **Salva sul telefono** e **Invia…**.
+4. In **File salvati** sono disponibili i file completi della cartella di lavoro: condivisione, FTP, apertura ed eliminazione.
 
-**Seleziona tutti** e **Deseleziona tutti** agiscono su tutti gli allegati selezionabili letti del canale, anche quando ricerca e vista ne nascondono alcuni. In Download agiscono sull'intero elenco locale. Il menu Invia usa l’intera selezione.
+**Seleziona tutti** e **Deseleziona tutti** agiscono su tutti gli allegati selezionabili letti del canale, anche quando ricerca e vista ne nascondono alcuni. In **File salvati** agiscono sull'intero elenco locale. Il menu Invia usa l’intera selezione.
 
 ### Periodo di pubblicazione e annullamento della lettura
 
-Il selettore **Post** riguarda la data del messaggio Telegram, indipendentemente dalle date presenti nel nome del file:
+Il selettore del periodo riguarda la data del messaggio Telegram, indipendentemente dalle date presenti nel nome del file:
 
 | Opzione | Post letti |
 |---|---|
@@ -125,7 +125,7 @@ Il selettore **Post** riguarda la data del messaggio Telegram, indipendentemente
 
 Si usa il fuso orario del telefono, anche quando cambia l’ora legale. **Oggi** e **Ultimi 7 giorni** si riferiscono alla data corrente. Il calendario consente date dal 1970 al 2037. Se la data finale precede quella iniziale, correggere l’intervallo per avviare la lettura.
 
-Con la cache disattivata, aprire un canale propone il periodo iniziale del profilo. Dopo aver scelto le date, premere **Leggi** per leggere da Telegram l’intero periodo. I risultati compaiono pagina per pagina. **Annulla operazione** conserva nell’elenco gli allegati già trovati.
+Con la cache disattivata, aprire un canale propone il periodo iniziale del profilo. Dopo aver scelto le date, premere **Carica i file** per leggere da Telegram l’intero periodo. I risultati compaiono pagina per pagina. **Annulla operazione** conserva nell’elenco gli allegati già trovati.
 
 Per leggere un periodo passato, TgFM usa `getChatMessageByDate` per raggiungere la data finale e scorre i post a ritroso fino alla data iniziale. La scansione legge i metadati degli allegati. Per le foto visibili, TgFM può caricare piccole anteprime.
 
@@ -133,8 +133,8 @@ Per leggere un periodo passato, TgFM usa `getChatMessageByDate` per raggiungere 
 
 In **Configura → Canali preferiti**, toccare la rotella accanto al canale o al gruppo, attivare **Memorizza elenco allegati** e premere **Salva**. L’opzione è inizialmente disattivata per ogni preferito.
 
-- In **Selezione**, tornando sul canale si ritrova l’ultimo periodo letto. Cambiando periodo, l’elenco mostra subito gli allegati già in cache che rientrano nelle date scelte, anche offline. Si applicano i filtri e le impostazioni delle copertine correnti.
-- Premere **Leggi** per completare gli intervalli mancanti. Se il periodo comprende oggi, TgFM cerca anche i post successivi all’ultima lettura. I risultati si aggiungono man mano. Se la lettura si interrompe, le pagine acquisite restano disponibili per la ripresa.
+- In **File**, tornando sul canale si ritrova l’ultimo periodo letto. Cambiando periodo, l’elenco mostra subito gli allegati già in cache che rientrano nelle date scelte, anche offline. Si applicano i filtri e le impostazioni delle copertine correnti.
+- Premere **Carica i file** per completare gli intervalli mancanti. Se il periodo comprende oggi, TgFM cerca anche i post successivi all’ultima lettura. I risultati si aggiungono man mano. Se la lettura si interrompe, le pagine acquisite restano disponibili per la ripresa.
 - Quando Telegram conferma una cancellazione, TgFM la applica alla cache attiva. Se durante un trasferimento trova un allegato eliminato o sostituito, aggiorna la voce ed esclude il vecchio file da «Riprova». Per verificare altre modifiche o cancellazioni di vecchi post, riaprire il profilo del preferito, scegliere **Aggiorna da Telegram** e indicare il periodo da rileggere.
 - Disattivando l’opzione si conserva l’elenco per la prossima attivazione. **Svuota cache** è disponibile anche a opzione spenta se ci sono dati. Elimina i metadati e gli intervalli letti per quel preferito e quell’account. I file nella cartella di lavoro e la cache temporanea dei trasferimenti TDLib sono gestiti separatamente.
 
@@ -144,23 +144,23 @@ Le modifiche ai post già memorizzati aggiornano la cache quando Telegram le com
 
 Nel profilo del canale puoi includere nei trasferimenti i file delle copertine associate agli allegati selezionati.
 
-In **Filtri**, toccare l’intestazione di un canale per comprimere o espandere le sue regole. Restano visibili il totale e il numero di regole attive. **Comprimi tutti / Espandi tutti** agisce su tutti i gruppi; comprimere un gruppo non disattiva i filtri. Lo stato aperto/chiuso resta al cambio sezione e alla ricreazione della schermata.
+In **Regole**, toccare l’intestazione di un canale per comprimere o espandere le sue regole. Restano visibili il totale e il numero di regole attive. **Comprimi tutti / Espandi tutti** agisce su tutti i gruppi; comprimere un gruppo non disattiva i filtri. Lo stato aperto/chiuso resta al cambio sezione e alla ricreazione della schermata.
 
 In **Configura → Canali preferiti**, apri le impostazioni accanto al preferito e attiva **Foto di copertina**. Il post immediatamente precedente può fornire una copertina per un documento, un audio o un video. Foto, sticker, animazioni Telegram e documenti GIF o WebP possono fornire un’anteprima fissa. Per un archivio multipart vale la copertina prima della prima parte pubblicata. Un messaggio intermedio interrompe l’associazione. Per riconoscere i nuovi tipi di copertina in un periodo già in cache con una versione precedente, scegli **Aggiorna da Telegram**.
 
-Tocca la colonna sinistra per selezionare il file. Sulla copertina compare la spunta. I file senza copertina hanno una checkbox standard nella stessa colonna. Tocca il resto della tessera per aprire i dettagli. Immagini e copertine hanno lo stesso spazio nella parte alta della finestra, con nome e didascalie sotto. In modalità copertina gli allegati usati come copertine vengono nascosti ed esclusi dalla selezione automatica e da Seleziona tutti. Disattivando la modalità ricompaiono subito. Nei dettagli di un’immagine, anche inviata come documento, TgFM mostra la copia locale o la miniatura disponibile su Telegram. Funziona anche con le copertine spente.
+Tocca la colonna sinistra per selezionare il file. Il riquadro a sinistra rimane disponibile anche senza anteprima. Il bordo verde e la spunta indicano la selezione. In **File** e **File salvati**, tocca il nome per aprire i dettagli e poi l’anteprima per vedere l’immagine o la copertina a schermo intero. Tocca la X o usa Indietro per tornare ai dettagli. Immagini e copertine hanno lo stesso spazio nella parte alta della finestra, con nome e didascalie sotto. In modalità copertina gli allegati usati come copertine vengono nascosti ed esclusi dalla selezione automatica e da Seleziona tutti. Disattivando la modalità ricompaiono subito. Nei dettagli di un’immagine, anche inviata come documento, TgFM mostra la copia locale o la miniatura disponibile su Telegram. Funziona anche con le copertine spente.
 
-In **Download**, tocca la miniatura o la casella a sinistra per selezionare un file. Tocca il nome per aprire i dettagli, vedere l’anteprima nelle proporzioni originali, aprire il file o eliminarlo. Se salvi un documento con la sua copertina, TgFM conserva l’immagine accanto al file e mostra una sola riga. Anche un’immagine chiamata, per esempio, `rivista.pdf.cover.jpg` viene associata a `rivista.pdf` se entrambi sono nella stessa cartella.
+In **File salvati**, tocca la miniatura o la casella a sinistra per selezionare un file. **Apri file** apre il documento. **Elimina copertina** rimuove solo l’immagine associata. Con **Elimina file** o il cestino della selezione multipla, la conferma propone di eliminare anche le copertine. Togli la spunta per conservarle come immagini separate. Se salvi un documento con la sua copertina, TgFM conserva l’immagine accanto al file e mostra una sola riga. Anche un’immagine chiamata, per esempio, `rivista.pdf.cover.jpg` viene associata a `rivista.pdf` se entrambi sono nella stessa cartella.
 
 ## Canali e gruppi preferiti
 
 L'aggiornamento enumera tutte le pagine TDLib della lista principale e di quella archiviata e include canali, supergruppi e gruppi di base; le chat personali sono escluse. Il valore 100 è la dimensione di una pagina di caricamento, non il numero massimo di preferiti o risultati. L'elenco completo viene ordinato per nome e i duplicati vengono rimossi.
 
-In **Configura → Canali preferiti**, toccare la foto del canale per aggiungerlo o rimuoverlo. La spunta indica un preferito. Se la foto manca, compare l’iniziale. In **Selezione**, toccare il nome o la foto per cambiare canale.
+In **Configura → Canali preferiti**, toccare la foto del canale per aggiungerlo o rimuoverlo. La spunta indica un preferito. Se la foto manca, compare l’iniziale. In **File**, toccare il nome o la foto per cambiare canale.
 
 Ogni regola nuova o modificata deve essere assegnata a un preferito nell'editor. Le proposte da esempi sono assegnate al canale dal quale sono stati letti gli allegati. Regole uguali su canali diversi rimangono distinte.
 
-Rimuovere un preferito cancella anche la sua cache dell’elenco allegati e i filtri associati. Se ci sono filtri, compare una sola conferma con il loro numero; annullandola non cambia nulla. Senza filtri associati la rimozione è immediata. I file già scaricati non vengono eliminati. Se si rimuove il canale attivo viene scelto il primo preferito rimasto; senza preferiti puoi scegliere un canale in Selezione.
+Rimuovere un preferito cancella anche la sua cache dell’elenco allegati e i filtri associati. Se ci sono filtri, compare una sola conferma con il loro numero; annullandola non cambia nulla. Senza filtri associati la rimozione è immediata. I file già scaricati non vengono eliminati. Se si rimuove il canale attivo viene scelto il primo preferito rimasto; senza preferiti puoi scegliere un canale in **File**.
 
 La rotella accanto a ogni preferito apre il suo profilo. **Foto di copertina** è disattivata per impostazione iniziale. Attivarla per usare la foto pubblicata prima dell’allegato. **Periodo iniziale** propone Oggi, Ultimi 7 giorni o Tutti i file. **Invio archivi** permette di seguire la scelta generale oppure di proporre sempre l’archivio originale o il contenuto. La conferma di invio permette di cambiare la scelta per quella sola operazione.
 
@@ -222,7 +222,7 @@ Una variante indesiderata può comparire come Possibile senza essere scaricata a
 
 ### Configura da esempi
 
-1. Dopo aver letto un canale, aprire **Filtri → Da esempi** e cercare i nomi desiderati.
+1. Dopo aver letto un canale, aprire **Regole → Da esempi** e cercare i nomi desiderati.
 2. Contrassegnare più file come **Desiderato** o **Indesiderato**. Le etichette restano assegnate anche quando la ricerca nasconde i file; è disponibile **Solo esempi già contrassegnati**.
 3. Premere **Proponi regole comuni**.
 4. Verificare modelli, conteggi, anteprima e avvisi, quindi confermare. L’anteprima elenca soltanto i file che verrebbero selezionati automaticamente, senza Possibili, Non corrispondenti o Esclusi.
@@ -233,7 +233,7 @@ La generazione da esempi cerca famiglie di nomi con date variabili: **non deduce
 
 ### Selezionare soltanto i PDF
 
-In **Filtri → Nuova regola**:
+In **Regole → Nuova regola**:
 
 1. Scegliere il canale preferito e dare un nome alla regola, per esempio **Solo PDF**.
 2. Lasciare l’azione su **Inclusione**.
@@ -257,11 +257,11 @@ Cambiare cartella chiude e riapre TDLib, senza spostare o eliminare i file della
 
 ## Condivisione e salvataggio
 
-In **Selezione → Invia…**, scegli **Salva sul telefono**, **Condividi con un’app** o **Invia al server FTP**. I download completati passano in **Temporanei**. Salva li sposta in **Salvati**. Durante la condivisione puoi scegliere **Conserva sul dispositivo** per mantenerli in Salvati. Android concede all’app destinataria l’accesso in lettura. Lascia disponibili i temporanei finché l’app destinataria ha finito di leggerli.
+In **File**, usa **Salva sul telefono** per salvare direttamente. **Invia…** offre **Condividi con un’app** e **Invia al server FTP**. I download completati passano in **Temporanei**. Salva li sposta in **Salvati**. Durante la condivisione puoi scegliere **Conserva sul dispositivo** per mantenerli in Salvati. Android concede all’app destinataria l’accesso in lettura. Lascia disponibili i temporanei finché l’app destinataria ha finito di leggerli.
 
-In **Download**, passa tra **Salvati** e **Temporanei** per aprire, inviare o eliminare i file. Puoi salvare i file già presenti in Temporanei senza scaricarli di nuovo.
+In **File salvati**, passa tra **Salvati** e **Temporanei** per aprire, inviare o eliminare i file. Puoi salvare i file già presenti in Temporanei senza scaricarli di nuovo.
 
-### Salva su FTP
+### Invia al server FTP
 
 In **Configura → Server FTP**, configurare host, porta, utente, password e cartella remota già esistente. Salvare le modifiche prima di usare Verifica accesso. È usata la modalità passiva, con FTP binario oppure **FTPS esplicito (TLS)**. FTPS verifica catena e nome del certificato; non accetta automaticamente certificati non attendibili. FTP semplice non cifra credenziali e contenuto. **Verifica accesso** controlla login e cartella; non crea file remoti per provare la scrittura.
 
@@ -271,7 +271,7 @@ FTP legge il file locale completo. Con **Conserva sul dispositivo** gli elementi
 
 ## Contenuto degli archivi
 
-In Selezione, i volumi di un archivio multiparte formano una voce unica. Per salvare, condividere o inviare puoi scegliere l’originale o il contenuto. Salvare il contenuto estrae i singoli file in Salvati con nomi liberi. Condivisione e FTP possono leggere le voci direttamente dagli archivi locali completi.
+In **File**, i volumi di un archivio multiparte formano una voce unica. Per salvare, condividere o inviare puoi scegliere l’originale o il contenuto. Salvare il contenuto estrae i singoli file in Salvati con nomi liberi. Condivisione e FTP possono leggere le voci direttamente dagli archivi locali completi.
 
 Sono riconosciuti i nomi `.partN.rar`, `.rar/.rNN`, `.zNN/.zip`, `.7z.NNN` e `.zip.NNN`. Gli archivi cifrati o non supportati possono essere inviati come originali. Il supporto effettivo dei formati dipende dai decoder inclusi.
 
@@ -472,3 +472,10 @@ Con la cache attiva, tornando su un canale o cambiando periodo puoi consultare s
 - Tocca **Accedi a Telegram** e segui le indicazioni per il tuo numero di telefono. L’APK include già le credenziali API di TgFM.
 - Immagini e copertine hanno la stessa anteprima grande nei dettagli del file. Anche sticker, animazioni e documenti GIF o WebP possono fornire una copertina fissa. Per riconoscerli nei periodi già in cache, usa **Aggiorna da Telegram**.
 - Quando Telegram conferma che un post è stato eliminato, TgFM aggiorna la cache attiva. Se un trasferimento trova un allegato eliminato o sostituito, TgFM aggiorna l’elenco e toglie il vecchio file da **Riprova**. La lettura può riprendere anche se il post usato come punto di ripresa è sparito.
+
+### 1.6.0 - Gestione dei file e anteprime a schermo intero
+
+- In **File**, tocca la lente per cercare per nome. Il menu filtro riunisce le viste dell’elenco, la selezione di tutti i file e le impostazioni del canale.
+- Seleziona uno o più file per visualizzare il totale e le azioni. **Salva sul telefono** conserva i file sul dispositivo. **Invia…** permette di condividerli con un’app o inviarli a un server FTP.
+- In **File** e **File salvati**, tocca il nome per aprire i dettagli e poi l’immagine o la copertina per ingrandirla a schermo intero.
+- In **File salvati**, puoi eliminare solo la copertina. Quando elimini uno o più documenti, togli la spunta nella conferma per conservare le copertine come immagini separate.

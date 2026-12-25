@@ -117,7 +117,7 @@ class TelegramClient(private val context: Context) {
    "files_directory" to File(folder.cache, "tdlib").apply { mkdirs() }.absolutePath,
    "database_encryption_key" to requireNotNull(databaseKey), "use_file_database" to true, "use_chat_info_database" to true,
    "use_message_database" to true, "use_secret_chats" to false, "api_id" to BuildConfig.TELEGRAM_API_ID, "api_hash" to BuildConfig.TELEGRAM_API_HASH,
-   "system_language_code" to Words.locale.language, "device_model" to android.os.Build.MODEL, "system_version" to android.os.Build.VERSION.RELEASE, "application_version" to "1.5.10"))
+   "system_language_code" to Words.locale.language, "device_model" to android.os.Build.MODEL, "system_version" to android.os.Build.VERSION.RELEASE, "application_version" to BuildConfig.VERSION_NAME))
   configuredClientId = configuringClientId
   Unit
  }

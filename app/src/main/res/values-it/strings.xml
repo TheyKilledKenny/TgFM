@@ -38,9 +38,9 @@
     <string name="possible_match">"Possibile"</string>
     <string name="no_match">"Non corrispondente"</string>
     <string name="excluded">"Escluso"</string>
-    <string name="selection">"Selezione"</string>
-    <string name="downloads">"Download"</string>
-    <string name="filters">"Filtri"</string>
+    <string name="selection">"File"</string>
+    <string name="downloads">"File salvati"</string>
+    <string name="filters">"Regole"</string>
     <string name="settings">"Configura"</string>
     <string name="today">"Oggi"</string>
     <string name="all_files">"Tutti i file"</string>
@@ -185,7 +185,7 @@
     <string name="preparing_download">"Preparazione download…"</string>
     <string name="completed_active">"Completati %1$s/%2$s · attivi %3$s/%4$s"</string>
     <string name="downloads_completed">"%1$s/%2$s download completati"</string>
-    <string name="sharing_could_not_start_because_some_files">"Condivisione non avviata: alcuni file non sono stati salvati. Riprova oppure condividi i file disponibili da Download."</string>
+    <string name="sharing_could_not_start_because_some_files">"Condivisione non avviata: alcuni file non sono stati salvati. Riprova oppure condividi i file disponibili da File salvati."</string>
     <string name="reading_folder">"Lettura cartella…"</string>
     <string name="preparing_ftp">"Preparazione FTP…"</string>
     <string name="ftp_transfers_completed">"FTP completati %1$s/%2$s"</string>
@@ -251,7 +251,7 @@
     <string name="share_and_send_archive_contents">"Condividi e invia il contenuto degli archivi"</string>
     <string name="you_can_change_this_choice_before_sending">"Scelta iniziale, modificabile a ogni invio. Gli archivi restano salvati; il contenuto viene letto senza copie estratte. Eliminando l\'archivio si interrompe anche l\'accesso delle app destinatarie."</string>
     <string name="use_previous_photos_as_covers">"Copertine dai messaggi precedenti"</string>
-    <string name="selection_shows_the_photo_immediately_before_a">"Mostra in Selezione la foto subito prima del file, con la sua descrizione nei dettagli. Scarica solo piccole anteprime, nella cache eliminabile."</string>
+    <string name="selection_shows_the_photo_immediately_before_a">"Mostra in File la foto subito prima del file, con la sua descrizione nei dettagli. Scarica solo piccole anteprime, nella cache eliminabile."</string>
     <string name="clear_temporary_cache">"Svuota cache temporanea"</string>
     <string name="status">"Stato · %1$s"</string>
     <string name="give_tgfm_access_to_the_working_folder">"Prima di collegare Telegram, consenti a TgFM di usare la cartella dei file."</string>
@@ -269,7 +269,7 @@
     <string name="refresh_channels_and_groups">"Aggiorna elenco canali e gruppi"</string>
     <string name="search_channels_or_groups_by_name">"Cerca canale o gruppo per nome"</string>
     <string name="favorites_channels_and_groups_shown">"%1$s preferiti · %2$s canali e gruppi visibili"</string>
-    <string name="check_your_favorites_tap_the_channel_name">"Spunta i preferiti. Puoi cambiare canale toccandone il nome in Selezione."</string>
+    <string name="check_your_favorites_tap_the_channel_name">"Spunta i preferiti. Puoi cambiare canale toccandone il nome in File."</string>
     <string name="no_channel_found_change_or_clear_the">"Nessun canale trovato. Modifica o cancella la ricerca."</string>
     <string name="active">"Attivo"</string>
     <string name="connect_telegram_to_load_your_channels_and">"Collega Telegram per caricare i tuoi canali e gruppi."</string>
@@ -312,7 +312,7 @@
     <string name="search_examples_by_filename">"Cerca esempi per nome file"</string>
     <string name="marked_examples_only">"Solo esempi già contrassegnati"</string>
     <string name="files_shown_total_marked_examples">"%1$s/%2$s file visibili · %3$s esempi contrassegnati in totale"</string>
-    <string name="read_a_channel_in_selection_first">"Leggi prima un canale in Selezione."</string>
+    <string name="read_a_channel_in_selection_first">"Leggi prima un canale in File."</string>
     <string name="no_files_found_change_the_search_or">"Nessun file trovato. Modifica la ricerca o disattiva Solo esempi già contrassegnati."</string>
     <string name="unmark_wanted_example">"Rimuovi esempio desiderato"</string>
     <string name="wanted">"Desiderato"</string>
@@ -330,10 +330,10 @@
     <string name="shown_read">"%1$s visibili · %2$s letti"</string>
     <string name="deselect_all">"Deseleziona tutti"</string>
     <string name="select_all">"Seleziona tutti"</string>
-    <string name="no_attachments_read_yet">"Nessun allegato letto."</string>
-    <string name="no_files_in_this_view_change_the">"Nessun file trovato nella vista corrente. Modifica la ricerca o scegli Mostra tutti i file."</string>
+    <string name="no_attachments_read_yet">"Tocca Carica i file per vedere i file del canale."</string>
+    <string name="no_files_in_this_view_change_the">"Nessun file trovato nella vista corrente. Modifica la ricerca o scegli Tutti i file."</string>
     <string name="no_files_selected_choose_a_different_view">"Nessun file selezionato. Scegli un\'altra vista per modificare la selezione."</string>
-    <string name="no_selected_or_similar_files_choose_show">"Nessun file selezionato o affine. Scegli Mostra tutti i file per la selezione manuale."</string>
+    <string name="no_selected_or_similar_files_choose_show">"Nessun file selezionato o affine. Scegli Tutti i file per la selezione manuale."</string>
     <string name="select">"Seleziona %1$s"</string>
     <string name="open_preview">"Apri anteprima"</string>
     <string name="manual_selection_and_details">"Selezione manuale e dettagli"</string>
@@ -390,7 +390,7 @@
     <string name="local_files_will_be_kept">"I file locali saranno conservati."</string>
     <string name="local_copies_will_be_deleted_after_ftp">"Dopo la conferma FTP le copie locali saranno eliminate. In caso di errore non saranno eliminate automaticamente."</string>
     <string name="keep_shared_archives_on_the_device_while">"Gli archivi condivisi come contenuto devono restare sul dispositivo finché le app destinatarie li utilizzano."</string>
-    <string name="deletes_temporary_tdlib_files_including_interrupted_transfers">"Elimina i file temporanei TDLib, compresi quelli rimasti da trasferimenti interrotti. I file salvati in Download restano."</string>
+    <string name="deletes_temporary_tdlib_files_including_interrupted_transfers">"Elimina i file temporanei TDLib, compresi quelli rimasti da trasferimenti interrotti. I file salvati in File salvati restano."</string>
     <string name="your_telegram_session_will_close_your_filters">"La sessione Telegram sarà chiusa. I filtri e i download locali resteranno disponibili."</string>
     <string name="your_changes_will_be_saved_and_automatic">"La modifica sarà salvata e le selezioni automatiche saranno ricalcolate."</string>
     <string name="use_archive_contents">"Usa il contenuto degli archivi"</string>
@@ -401,7 +401,7 @@
     <string name="copies_november">"copie/novembre"</string>
     <string name="keep_on_device">"Conserva sul dispositivo"</string>
     <string name="archives_stay_on_the_device">"Gli archivi restano sul dispositivo."</string>
-    <string name="one_file_at_a_time_after_a">"Un file alla volta. Dopo l’invio riuscito viene eliminata anche una copia già presente in Download."</string>
+    <string name="one_file_at_a_time_after_a">"Un file alla volta. Dopo l’invio riuscito viene eliminata anche una copia già presente in File salvati."</string>
     <string name="this_choice_applies_only_to_this_upload">"La scelta vale solo per questo invio."</string>
     <string name="confirm">"Conferma"</string>
     <string name="size_unavailable">"dimensione non disponibile"</string>
@@ -444,7 +444,7 @@
     <string name="after_upload">"Dopo l’invio"</string>
     <string name="keep_after_upload">"Conserva al termine"</string>
     <string name="files_stay_in_the_working_folder_up">"I file restano nella cartella di lavoro. Fino a 4 trasferimenti contemporanei."</string>
-    <string name="one_file_at_a_time_after_ftp">"Un file alla volta. Dopo la conferma FTP viene eliminata la copia locale, anche se era già presente in Download. In caso di errore resta disponibile o nella cache."</string>
+    <string name="one_file_at_a_time_after_ftp">"Un file alla volta. Dopo la conferma FTP viene eliminata la copia locale, anche se era già presente in File salvati. In caso di errore resta disponibile o nella cache."</string>
     <string name="passive_mode_the_remote_folder_must_already">"Modalità passiva. La cartella remota deve già esistere. L\'invio può iniziare durante il download; serve comunque spazio per il file completo."</string>
     <string name="check_access">"Verifica accesso"</string>
     <string name="save_changes_before_checking_access">"Salva le modifiche prima di verificare l’accesso."</string>
@@ -477,7 +477,7 @@
     <string name="attachment_cache_updated">"Cache degli allegati aggiornata."</string>
     <string name="no_attachments_in_period">"Nessun allegato nel periodo."</string>
     <string name="period_partially_read">"Periodo letto solo in parte."</string>
-    <string name="period_not_read">"Periodo ancora da leggere."</string>
+    <string name="period_not_read">"Carica i file per vedere l’elenco."</string>
     <string name="select_similar">Seleziona file simili…</string>
     <string name="auto_for_channel">In %1$s, seleziona automaticamente i file che contengono queste parole nel nome.</string>
     <string name="name_contains_words">Testo nel nome</string>
@@ -509,4 +509,14 @@
     <string name="advanced_rules">"Criteri avanzati"</string>
     <string name="load_new_period">"Carica i file per vedere il nuovo periodo."</string>
     <string name="save_and_refresh">Salva e aggiorna</string>
+    <string name="open_file">Apri file</string>
+    <string name="full_preview">Visualizza a schermo intero</string>
+    <string name="delete_cover">Elimina copertina</string>
+    <string name="delete_file">Elimina file</string>
+    <string name="delete_cover_title">Eliminare la copertina?</string>
+    <string name="delete_cover_only">Verrà eliminata solo la copertina locale. Il file resterà sul dispositivo.</string>
+    <plurals name="also_delete_covers">
+        <item quantity="one">Elimina anche la copertina</item>
+        <item quantity="other">Elimina anche le %1$d copertine</item>
+    </plurals>
 </resources>
